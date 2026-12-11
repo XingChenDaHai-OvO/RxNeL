@@ -1,0 +1,34 @@
+<UserControl x:Class="RxNeL.Views.TakeoverView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="接管 Roblox" Style="{StaticResource Section}" Margin="0,0,0,8" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                           Text="接管 roblox-player 协议后，浏览器点 Play 会交给本启动器处理（和 Bloxstrap 的行为一致）。不需要管理员权限：只在 HKCU 写覆盖。" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <Button Content="接管 roblox-player" Style="{StaticResource PrimaryButton}"
+                            Padding="16,6" Margin="0,0,8,0" Click="TakeOver_Click" />
+                    <Button Content="恢复官方" Style="{StaticResource GhostButton}" Padding="14,6" Click="Restore_Click" />
+                </StackPanel>
+
+                <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Muted}" Margin="0,12,0,0"
+                           FontSize="11" TextWrapping="Wrap" Text="检测中…" />
+
+                <TextBlock x:Name="CommandText" Style="{StaticResource Muted}" Margin="0,8,0,0"
+                           FontSize="10" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+            <StackPanel>
+                <TextBlock Text="说明" Style="{StaticResource Section}" Margin="0,0,0,8" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                           Text="• 接管前会把官方命令备份到设置里，恢复时写回去&#10;• 如果之前装过 Bloxstrap，它的 HKCU 接管会被这里覆盖；恢复时恢复到官方" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

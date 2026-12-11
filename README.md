@@ -104,6 +104,18 @@ RxNeL.exe --uitest <目录>           :: 逐页渲染浅色/深色截图
 - **字体预览**：用 `GlyphTypeface` 读取字体文件的族名，再以 `FontFamily(new Uri(path), "./#name")` 加载，
   不需要安装到系统。
 
+## v5.2.0：精简
+
+| 变更 | 说明 |
+|---|---|
+| 概览页去掉 Robux 充值按钮 | 入口只在「功能」页 |
+| 概览页「最近玩过」可隐藏 | 设置 → 通用 →「概览页显示『最近玩过』」 |
+| 接管移到独立分区 | 设置 → **接管**（不再挤在通用里），显示当前命令 |
+| **后端彻底删除** | 删掉 `Backend/`（Supabase / 注册 / 中转）、`relay*/`、`db/`、相关 CLI 与设置字段 |
+| 好友只剩局域网 | 云好友、启动器 ID、注册卡全部移除；局域网好友需在设置里手动开启 |
+
+现在启动器不依赖任何服务器：账号、最近玩过、好友（局域网）、更新检查都是本地或直连 Roblox。
+
 ## 功能板块（v5.1.0）
 
 ![功能](shots/tab1-功能-dark.png)
@@ -329,89 +341,6 @@ RxNeL-Setup-4.7.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 GitHub Actions 也加了这一步（打 tag 时自动编译安装包并一起上传）。
 
-## 验证系统已移除（v4.7.0）
-
-邮箱验证码、确认链接、启动器密码全部删除。开通好友功能只剩一步：
-
-![开通](shots/tab2-好友-dark.png)
-
-```
-填 Roblox 用户名 → 一键开通 → 得到 RX-XXXXXX
-```
-
-底层用的是 Supabase **匿名登录**（`POST /auth/v1/signup {}`）：每个安装自动获得一个
-稳定用户会话（refresh token 用 DPAPI 存本地），不涉及邮箱、密码、验证码。
-
-| 之前 | 现在 |
-|---|---|
-| 邮箱 → 验证码/链接 → 密码 | 只要 Roblox 用户名 |
-| 免费档 2 封/小时、模板锁死 | 不发信，零等待 |
-| 需要 Appwrite / Mailtrap | 不需要 |
-
-唯一性仍靠 `rx_profiles` 的三条唯一索引；Roblox 用户名仍走公开接口验真（不存在不给开）。
-
-## 备用：Appwrite Cloud（自带发信）
-
-Supabase 免费档锁死了发信（2 封/小时、模板不可改 → 只能发确认链接）。换成 **Appwrite Cloud** 后：
-
-| 项 | Supabase 免费 | Appwrite Cloud 免费 |
-|---|---|---|
-| 发信 | 2 封/小时、模板锁死 | **自带发信**，模板可改 |
-| 验证码 | 只有链接（新用户） | **Email OTP（6 位数字）** |
-| 客户端直连 | `*.supabase.co` 被 SNI 封，必须中转 | `*.cloud.appwrite.io` **实测可达**，不用中转 |
-| 免费额度 | 500MB / 50k MAU | 1 项目，含 Auth + 数据库 + 存储 |
-
-### 配置（2 分钟）
-
-1. https://cloud.appwrite.io 建项目（区域选 Singapore）
-2. 复制 **Endpoint**（`https://sgp.cloud.appwrite.io/v1`）和 **Project ID**
-3. 启动器 → 设置 → 通用 → 云后端：填这两项 → 保存
-   或命令行：`RxNeL.exe --appwrite https://sgp.cloud.appwrite.io/v1 <projectId>`
-4. 数据库里建 `rxnel` 库 + `profiles` 集合（属性见下），权限给 Users
-
-注册流程会变成：填邮箱/密码/Roblox 用户名 → 「注册并发送验证码」→ 收 **6 位数字** → 「完成注册」。
-
-`profiles` 集合需要的属性：
-
-```
-auth_user_id  string  required
-email         string  required
-roblox_username string required
-roblox_id     integer required
-display_name  string
-avatar_url    string
-machine_id    string  required
-```
-
-## 备用：Supabase + 自定义 SMTP
-
-Supabase 免费档的内置发信：每小时 2 封、模板不可改 → 新用户只会收到「确认链接」邮件，
-拿不到 6 位验证码。接一个免费 SMTP 平台就全解开（模板、限流、发信人都能改）。
-
-推荐 **Mailtrap**（免费 4000 封/月、150 封/天、自带 demo 域名、不用买域名）：
-
-```
-Host:     live.smtp.mailtrap.io
-Port:     587
-Username: api
-Password: <Mailtrap API Token>
-From:     noreply@demomailtrap.com
-```
-
-本机一键配置（需要 Supabase PAT，只在这次调用里用）：
-
-```bat
-RxNeL.exe --smtp https://<ref>.supabase.co <sbp_token> ^
-    live.smtp.mailtrap.io 587 api <mailtrap_token> noreply@demomailtrap.com "Rx | NeL"
-```
-
-它会同时做四件事：
-
-1. 写入 SMTP 配置
-2. `rate_limit_email_sent` 提到 60/h
-3. 验证码固定 6 位、10 分钟有效
-4. **把确认邮件模板换成纯 6 位验证码**（`{{ .Token }}`）—— 内置发信时这一步会 400，接了自定义 SMTP 才允许
-
 ## 开源与部署
 
 仓库里已经备好这些，直接推 GitHub 就能开源：
@@ -434,25 +363,6 @@ RxNeL.exe --smtp https://<ref>.supabase.co <sbp_token> ^
 3. **中转自己部署一份**，环境变量填你自己的 `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `RELAY_TOKEN`
 
 > GitHub 只存代码，跑不了中转函数。中转可选：Netlify（免费，但**免费档只能配站点级变量，不能配共享变量**，所以要么用 Deno Deploy 配环境变量，要么像现在这样把值内联进函数——内联就**不要**开源那份文件）、Deno Deploy（免费档支持环境变量，推荐）。
-
-## 启动器 ID 与云端好友（v4.5.0）
-
-不再受"同一局域网"限制：每个注册用户在云端有唯一 **启动器 ID**（`RX-XXXXXX`），
-搜 ID 就能加好友、私聊。
-
-![云好友](shots/tab2-好友-dark.png)
-
-| 功能 | 实现 |
-|---|---|
-| 我的 ID | 注册时生成（6 位，去掉易混字符），写入 `rx_profiles.launcher_id`（唯一索引） |
-| 搜 ID 加好友 | `GET rx_profiles?launcher_id=eq.RX-XXX` → `POST rx_friends` |
-| 好友列表 | `rx_friends` 双向查询 + `rx_profiles` 批量取资料 |
-| 在线状态 | 客户端每 30 秒 `PATCH rx_profiles.last_seen`；90 秒内有心跳算在线 |
-| 私聊 | `rx_messages` 表（sender/recipient/kind/body），客户端每 5 秒轮询增量 |
-| 权限 | 三张表都开 RLS：只能看/写与自己相关的行 |
-
-局域网那套仍然保留（无需后端、无需 ID，同网段直接可见），两套并存：
-云好友标「在线/离线」，局域网好友标「在线 · Roblox 运行中」。
 
 ## 注册改为「邮箱验证码 + 独立密码」（v4.4.0）
 

@@ -81,15 +81,6 @@ public partial class LaunchView : UserControl
     }
     // ─────────────────────────── 最近玩过 / 充值 ───────────────────────────
 
-    private void Store_Click(object sender, RoutedEventArgs e)
-    {
-        var url = string.IsNullOrWhiteSpace(AppSettings.Current.RobuxStoreUrl)
-            ? "https://m.3fplayer.cn/game/roblox"
-            : AppSettings.Current.RobuxStoreUrl.Trim();
-
-        OpenUrl(url);
-    }
-
     private async void RecentRefresh_Click(object sender, RoutedEventArgs e)
     {
         RecentRefreshButton.IsEnabled = false;
@@ -125,13 +116,13 @@ public partial class LaunchView : UserControl
     {
         RecentList.Children.Clear();
 
-        if (games.Count == 0)
+        if (games.Count == 0 || !AppSettings.Current.ShowRecentOnHome)
         {
             RecentPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
-        RecentPanel.Visibility = Visibility.Visible;
+        RecentPanel.Visibility = AppSettings.Current.ShowRecentOnHome ? Visibility.Visible : Visibility.Collapsed;
 
         foreach (var game in games.Take(14))
             RecentList.Children.Add(BuildTile(game));

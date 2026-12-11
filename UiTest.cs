@@ -10,7 +10,7 @@ namespace RxNeL;
 /// <summary>把主窗口逐页渲染成 PNG（浅色 / 深色两套），用于回归检查。</summary>
 public static class UiTest
 {
-    private static readonly string[] Sections = { "general", "engine", "content", "appearance", "log" };
+    private static readonly string[] Sections = { "general", "takeover", "engine", "content", "appearance", "log" };
 
     public static void Run(string outputDir)
     {
@@ -47,7 +47,7 @@ public static class UiTest
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {
             ThemeManager.SetMode(mode);
-            window.SelectPage(3);
+            window.SelectPage(4);
             window.UpdateLayout();
             Pump();
 

@@ -43,14 +43,12 @@ public partial class SettingsView : UserControl
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
+        RecentHomeCheck.IsChecked = settings.ShowRecentOnHome;
         LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
-        RefreshProtocolStatus();
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
-        SupabaseUrlBox.Text = settings.SupabaseUrl;
-        SupabaseKeyBox.Password = settings.SupabaseAnonKey;
         RobloxLocaleBox.Text = settings.RobloxLocale;
         GameLocaleBox.Text = settings.GameLocale;
         DiscordIdBox.Text = settings.DiscordClientId;
@@ -112,12 +110,11 @@ public partial class SettingsView : UserControl
         settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
+        settings.ShowRecentOnHome = RecentHomeCheck.IsChecked == true;
         settings.LanFriends = LanFriendsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
-        settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
-        settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
         settings.ProxyUrl = ProxyBox.Text.Trim();
         settings.RobloxLocale = string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim();
         settings.GameLocale = string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim();
@@ -130,10 +127,6 @@ public partial class SettingsView : UserControl
         settings.UpdateManifestUrl = UpdateManifestBox.Text.Trim();
 
         settings.Save();
-
-        BackendStatus.Text = Backend.SupabaseClient.Configured
-            ? "已配置：好友与启动器 ID 可用"
-            : "未配置：只能用本机档案";
 
         MainWindow.Instance?.ApplyHudSetting();
         Runtime.Status("设置已保存");
@@ -243,24 +236,7 @@ public partial class SettingsView : UserControl
             UpdateStatusText.Text = $"检查失败：{ex.Message}";
         }
     }
-    // ─────────────────────────── 接管 Roblox ───────────────────────────
 
-    private void TakeOver_Click(object sender, RoutedEventArgs e)
-    {
-        ProtocolRegistrar.TakeOver(out var message);
-        RefreshProtocolStatus(message);
-    }
 
-    private void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        ProtocolRegistrar.Restore(out var message);
-        RefreshProtocolStatus(message);
-    }
 
-    private void RefreshProtocolStatus(string? message = null)
-    {
-        ProtocolStatus.Text = message ?? (ProtocolRegistrar.IsTakenOver()
-            ? "已接管：浏览器点 Play 交给本启动器"
-            : "未接管：浏览器点 Play 仍由官方启动器处理");
-    }
 }

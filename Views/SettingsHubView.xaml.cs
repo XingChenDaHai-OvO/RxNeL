@@ -14,6 +14,7 @@ public partial class SettingsHubView : UserControl
     private static readonly (string Key, string Title)[] Sections =
     {
         ("general", "通用"),
+        ("takeover", "接管"),
         ("engine", "引擎"),
         ("content", "内容"),
         ("appearance", "美化"),
@@ -65,9 +66,10 @@ public partial class SettingsHubView : UserControl
         UserControl view = index switch
         {
             0 => new SettingsView(),
-            1 => new FlagsView(),
-            2 => new ModsView(),
-            3 => new AppearanceView(),
+            1 => new TakeoverView(),
+            2 => new FlagsView(),
+            3 => new ModsView(),
+            4 => new AppearanceView(),
             _ => new LogView()
         };
 

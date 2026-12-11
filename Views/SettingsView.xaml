@@ -34,37 +34,16 @@
                 </StackPanel>
 
 
+                <CheckBox x:Name="RecentHomeCheck" Style="{StaticResource InputCheck}"
+                          Content="概览页显示「最近玩过」" />
                 <CheckBox x:Name="LanFriendsCheck" Style="{StaticResource InputCheck}"
                           Content="局域网好友（监听 UDP 27100 / TCP；关闭后启动器不申请网络权限）" />
-
-                <TextBlock Text="接管 Roblox" Style="{StaticResource Section}" />
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="接管 roblox-player" Style="{StaticResource PrimaryButton}"
-                            Padding="14,6" Margin="0,0,8,0" Click="TakeOver_Click" />
-                    <Button Content="恢复官方" Style="{StaticResource GhostButton}" Padding="14,6" Click="Restore_Click" />
-                </StackPanel>
-                <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Muted}" Margin="0,8,0,0" FontSize="11"
-                           Text="未接管：浏览器点 Play 仍由官方启动器处理" />
 
                 <TextBlock Text="浮窗与热键" Style="{StaticResource Section}" />
                 <CheckBox x:Name="HudCheck" Style="{StaticResource InputCheck}"
                           Content="显示常驻小窗（客户端版本 / 多开 / 账号数 / 运行时长）" />
                 <CheckBox x:Name="HotkeyCheck" Style="{StaticResource InputCheck}"
                           Content="启用全局热键：Ctrl+Alt+R 唤起启动器，Ctrl+Alt+H 开关小窗（下次启动生效）" />
-
-                <TextBlock Text="云后端（注册用，留空则纯本机注册）" Style="{StaticResource Section}" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBlock Text="项目 URL" Style="{StaticResource Muted}" Width="200" VerticalAlignment="Center" />
-                    <TextBox x:Name="SupabaseUrlBox" Style="{StaticResource InputBox}" Width="360"
-                             ToolTip="https://xxxx.supabase.co" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBlock Text="anon key" Style="{StaticResource Muted}" Width="200" VerticalAlignment="Center" />
-                    <PasswordBox x:Name="SupabaseKeyBox" Style="{StaticResource InputPassword}" Width="360" />
-                </StackPanel>
-
-                <TextBlock x:Name="BackendStatus" Style="{StaticResource Muted}" Margin="0,2,0,0"
-                           Text="留空则只用本机档案；好友功能需要这条链路" />
 
                 <TextBlock Text="网络" Style="{StaticResource Section}" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">

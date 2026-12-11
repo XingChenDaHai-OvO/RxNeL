@@ -32,9 +32,7 @@
                       HorizontalAlignment="Center"
                       Margin="0,24,0,0" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                <Button x:Name="StoreButton" Content="Robux 充值" Style="{StaticResource GhostButton}"
-                        Height="30" Padding="14,2" FontSize="12" Click="Store_Click" />
+            <StackPanel x:Name="HomeActions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
                 <Button x:Name="RecentRefreshButton" Content="刷新最近" Style="{StaticResource GhostButton}"
                         Height="30" Padding="14,2" FontSize="12" Margin="8,0,0,0" Click="RecentRefresh_Click" />
             </StackPanel>

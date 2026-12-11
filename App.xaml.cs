@@ -203,51 +203,6 @@ public partial class App : Application
             return true;
         }
 
-        var relayIndex = Array.FindIndex(args, a => a.Equals("--relay", StringComparison.OrdinalIgnoreCase));
-
-        if (relayIndex >= 0 && relayIndex + 1 < args.Length)
-        {
-            AppSettings.Current.SupabaseUrl = args[relayIndex + 1].TrimEnd('/');
-            AppSettings.Current.RelayToken = relayIndex + 2 < args.Length ? args[relayIndex + 2] : "";
-            AppSettings.Current.Save();
-
-            Console.WriteLine($"relay = {AppSettings.Current.SupabaseUrl} (token set: {AppSettings.Current.RelayToken.Length > 0})");
-
-            var check = System.Threading.Tasks.Task
-                .Run(() => Backend.BackendSetup.VerifyAsync(AppSettings.Current.SupabaseUrl, AppSettings.Current.RelayToken))
-                .GetAwaiter().GetResult();
-
-            Console.WriteLine("check: " + check);
-            return true;
-        }
-
-        var backendIndex = Array.FindIndex(args, a => a.Equals("--backend", StringComparison.OrdinalIgnoreCase));
-
-        if (backendIndex >= 0 && backendIndex + 2 < args.Length)
-        {
-            var url = args[backendIndex + 1];
-            var anon = args[backendIndex + 2];
-            var pat = backendIndex + 3 < args.Length ? args[backendIndex + 3] : null;
-
-            AppSettings.Current.SupabaseUrl = url.TrimEnd('/');
-            AppSettings.Current.SupabaseAnonKey = anon;
-            AppSettings.Current.Save();
-
-            Console.WriteLine($"saved url = {AppSettings.Current.SupabaseUrl}");
-            Console.WriteLine($"ref       = {Backend.BackendSetup.RefFromUrl(url) ?? "(解析失败)"}");
-
-            if (pat is not null)
-                Console.WriteLine("schema: " + System.Threading.Tasks.Task
-                    .Run(() => Backend.BackendSetup.ApplySchemaAsync(url, pat))
-                    .GetAwaiter().GetResult());
-
-            Console.WriteLine("check: " + System.Threading.Tasks.Task
-                .Run(() => Backend.BackendSetup.VerifyAsync(url, anon))
-                .GetAwaiter().GetResult());
-
-            return true;
-        }
-
         if (args.Any(a => a.Equals("--update-mode", StringComparison.OrdinalIgnoreCase)))
         {
             var installed = UpdateChecker.IsInstalled(out var location);
@@ -275,87 +230,6 @@ public partial class App : Application
                 .GetAwaiter().GetResult();
 
             Console.WriteLine(report);
-            return true;
-        }
-
-        var openIndex = Array.FindIndex(args, a => a.Equals("--open", StringComparison.OrdinalIgnoreCase));
-
-        if (openIndex >= 0 && openIndex + 1 < args.Length)
-        {
-            var output = System.Threading.Tasks.Task
-                .Run(() => Backend.CloudSocial.OpenAsync(args[openIndex + 1]))
-                .GetAwaiter().GetResult();
-
-            Console.WriteLine(output);
-            return true;
-        }
-
-        var smtpIndex = Array.FindIndex(args, a => a.Equals("--smtp", StringComparison.OrdinalIgnoreCase));
-
-        if (smtpIndex >= 0 && smtpIndex + 7 < args.Length)
-        {
-            var url = args[smtpIndex + 1];
-            var pat = args[smtpIndex + 2];
-            var host = args[smtpIndex + 3];
-            var port = int.Parse(args[smtpIndex + 4]);
-            var user = args[smtpIndex + 5];
-            var pass = args[smtpIndex + 6];
-            var from = args[smtpIndex + 7];
-            var fromName = smtpIndex + 8 < args.Length ? args[smtpIndex + 8] : "Rx | NeL";
-
-            Console.WriteLine(System.Threading.Tasks.Task
-                .Run(() => Backend.BackendSetup.ApplySmtpAsync(url, pat, host, port, user, pass, from, fromName))
-                .GetAwaiter().GetResult());
-
-            return true;
-        }
-
-        var verifyIndex = Array.FindIndex(args, a => a.Equals("--verify", StringComparison.OrdinalIgnoreCase));
-
-        if (verifyIndex >= 0 && verifyIndex + 2 < args.Length)
-        {
-            var email = args[verifyIndex + 1];
-            var input = args[verifyIndex + 2];
-
-            var output = System.Threading.Tasks.Task.Run(async () =>
-            {
-                var client = Backend.SupabaseClient.Current;
-                var isLink = input.Contains("token=", StringComparison.OrdinalIgnoreCase);
-
-                if (!isLink)
-                {
-                    var session = await client.VerifyEmailOtpAsync(email, input.Trim());
-                    return $"otp 验证成功 uid={session.UserId}";
-                }
-
-                var token = System.Text.RegularExpressions.Regex
-                    .Match(input, @"token=([^&]+)").Groups[1].Value;
-
-                token = Uri.UnescapeDataString(token);
-
-                var linked = await client.VerifyEmailOtpAsync(email, token, "signup");
-                return $"链接验证成功 uid={linked.UserId} confirmed={linked.EmailConfirmed}";
-            }).GetAwaiter().GetResult();
-
-            Console.WriteLine(output);
-            return true;
-        }
-
-        var regIndex = Array.FindIndex(args, a => a.Equals("--regcheck", StringComparison.OrdinalIgnoreCase));
-
-        if (regIndex >= 0 && regIndex + 2 < args.Length)
-        {
-            var email = args[regIndex + 1];
-            var user = args[regIndex + 2];
-
-            var emailCheck = Social.Profile.ValidateEmail(email);
-            Console.WriteLine($"email: {emailCheck.Ok} {emailCheck.Message}");
-
-            var lookup = System.Threading.Tasks.Task.Run(() => Accounts.RobloxAuth.LookupAsync(user))
-                .GetAwaiter().GetResult();
-
-            Console.WriteLine($"roblox: exists={lookup.Exists} name={lookup.LoginName} id={lookup.UserId}");
-            Console.WriteLine($"machineRegistered={Social.Profile.MachineAlreadyRegistered()}");
             return true;
         }
 
