@@ -21,6 +21,12 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
+            <!-- 自定义背景（设置 → 外观 选图后显示） -->
+            <Grid x:Name="BackdropLayer" Grid.ColumnSpan="2" Visibility="Collapsed">
+                <Image x:Name="BackdropImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Border x:Name="BackdropDim" Background="#000000" Opacity="0.45" />
+            </Grid>
+
             <!-- 侧边栏 -->
             <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">

@@ -15,6 +15,7 @@ public partial class AppearanceView : UserControl
     public AppearanceView()
     {
         InitializeComponent();
+        SyncBackdrop();
 
         _loading = true;
         AllFamiliesCheck.IsChecked = AppSettings.Current.FontModAllFamilies;
@@ -179,5 +180,64 @@ public partial class AppearanceView : UserControl
         GpuStatus.Text = applied > 0
             ? $"已为 {applied} 个客户端写入显卡偏好，下次启动生效"
             : "尚未安装客户端；安装后启动时会自动写入";
+    }
+    // ─────────────────────────── 启动器背景 ───────────────────────────
+
+    private void BackdropPick_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择背景图片",
+            Filter = "图片|*.png;*.jpg;*.jpeg;*.webp;*.bmp|所有文件|*.*"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        AppSettings.Current.BackgroundImage = dialog.FileName;
+        AppSettings.Current.Save();
+
+        BackdropStatus.Text = Path.GetFileName(dialog.FileName);
+        ApplyBackdropToWindow();
+    }
+
+    private void BackdropClear_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings.Current.BackgroundImage = string.Empty;
+        AppSettings.Current.Save();
+
+        BackdropStatus.Text = "已清除，使用主题底色";
+        ApplyBackdropToWindow();
+    }
+
+    private void Dim_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (DimValue is null) return;
+
+        DimValue.Text = $"{(int)e.NewValue}%";
+
+        if (AppSettings.Current.BackgroundDim == (int)e.NewValue) return;
+
+        AppSettings.Current.BackgroundDim = (int)e.NewValue;
+        AppSettings.Current.Save();
+
+        ApplyBackdropToWindow();
+    }
+
+    private void ApplyBackdropToWindow()
+    {
+        if (Window.GetWindow(this) is MainWindow main)
+            main.ApplyBackdrop();
+    }
+
+    private void SyncBackdrop()
+    {
+        var image = AppSettings.Current.BackgroundImage;
+
+        BackdropStatus.Text = string.IsNullOrWhiteSpace(image) || !File.Exists(image)
+            ? "支持 png / jpg / webp / bmp；图片会等比铺满窗口"
+            : Path.GetFileName(image);
+
+        DimSlider.Value = Math.Clamp(AppSettings.Current.BackgroundDim, 0, 80);
+        DimValue.Text = $"{(int)DimSlider.Value}%";
     }
 }

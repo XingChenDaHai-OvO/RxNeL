@@ -44,7 +44,6 @@ public partial class SettingsView : UserControl
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
-        MobileCheck.IsChecked = settings.MobileRemote;
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
@@ -114,7 +113,6 @@ public partial class SettingsView : UserControl
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
-        settings.MobileRemote = MobileCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
         settings.AppwriteEndpoint = AppwriteEndpointBox.Text.Trim().TrimEnd('/');

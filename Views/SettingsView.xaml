@@ -33,11 +33,6 @@
                                Margin="10,0,0,0" FontSize="11" Text="读最近的游戏日志：数据中心、服务器 IP、实测延迟" />
                 </StackPanel>
 
-                <TextBlock Text="手机遥控" Style="{StaticResource Section}" />
-                <CheckBox x:Name="MobileCheck" Style="{StaticResource InputCheck}"
-                          Content="允许局域网内手机访问（端口 27150，可看状态并启动 Roblox）" />
-                <TextBlock x:Name="MobileHint" Style="{StaticResource Muted}" Margin="0,4,0,0" FontSize="11"
-                           Text="开启后重启启动器生效；地址形如 http://192.168.x.x:27150" />
 
                 <TextBlock Text="浮窗与热键" Style="{StaticResource Section}" />
                 <CheckBox x:Name="HudCheck" Style="{StaticResource InputCheck}"

@@ -104,6 +104,29 @@ RxNeL.exe --uitest <目录>           :: 逐页渲染浅色/深色截图
 - **字体预览**：用 `GlyphTypeface` 读取字体文件的族名，再以 `FontFamily(new Uri(path), "./#name")` 加载，
   不需要安装到系统。
 
+## 自定义背景（v4.9.0）
+
+设置 → 外观 → 启动器背景：
+
+| 操作 | 说明 |
+|---|---|
+| 选择图片… | 支持 png / jpg / webp / bmp，等比铺满窗口 |
+| 清除背景 | 回到主题底色 |
+| 遮罩滑块 | 0–80%，数值越大文字越清晰 |
+
+实现方式：窗口最底层放一层 `Image`（`DecodePixelWidth=1600` 预解码，避免大图占内存）+ 一层黑色遮罩；
+面板资源（`WindowBrush` / `SidebarBrush` / `SurfaceBrush`）在开启背景时被替换成半透明深色玻璃，
+文字转浅色，所以浅色主题下也不会出现"黑字压深图"。切换主题会重新计算。
+
+## 移除的东西（v4.9.0）
+
+| 移除 | 原因 |
+|---|---|
+| 手机遥控（`MobileServer`） | 用不上，删掉 27150 端口服务和设置项 |
+| `android/` 壳与 `android-apk` workflow | 只为手机遥控服务，一并删除 |
+| Appwrite 相关设置字段 | 从未启用 |
+| 账号页那段啰嗦提示 | 精简成一句 |
+
 ## 延迟问题：根因与修复（v4.8.2）
 
 **根因**：启动器把 `roblox-player:` URI 传给客户端时给它加了引号。
@@ -162,36 +185,6 @@ FastFlags：{}
 
 - `干净启动`：不写 FastFlags / 模组 / 字体 / 显卡（`ClientPrep` 直接跳过）
 - 关掉 `显示常驻小窗`、`手机遥控`，并把启动器最小化（默认已开 `MinimizeOnLaunch`）
-
-## 手机端（v4.8.0）
-
-桌面启动器是 WPF + Win32（启动 RobloxPlayerBeta、改注册表、DPAPI），**打不了 APK**——
-Android 上这些 API 都不存在，不是打包工具的问题。
-
-所以做了「手机遥控」：同一 WiFi 下用手机浏览器访问电脑上的页面。
-
-### 怎么用
-
-1. 电脑：设置 → 通用 → 勾选「手机遥控」→ 重启启动器
-2. 页面地址：`http://<电脑IP>:27150/`（状态栏会显示，例如 `http://192.168.1.10:27150`）
-3. 手机浏览器打开 → Chrome 菜单「添加到主屏幕」→ 全屏带图标，行为接近 App
-4. 首次点「启动 Roblox」要填配对码（日志和状态栏里会显示 6 位数字）
-
-### 能做什么
-
-| 接口 | 作用 |
-|---|---|
-| `GET /api/status` | 客户端版本、Roblox 是否在跑、多开状态、账号列表 |
-| `POST /api/launch` | 启动 Roblox（需 `X-Pair-Code` 头） |
-| `GET /` | 手机页面（PWA，可添加主屏幕） |
-
-实现：`MobileServer.cs` 用 `TcpListener` 手写极简 HTTP，不依赖 HttpListener（后者需要 URL ACL/管理员权限）。
-
-### 真要 APK
-
-仓库里已备好 `android/`（WebView 壳，Java + Gradle）和 `.github/workflows/android.yml`：
-GitHub Actions 上打 tag 或手动触发 `android-apk` 就会产出 `RxNeL-Companion.apk`（CI 有 Android SDK，
-本机没有——`dl.google.com` 和 `maven.google.com` 在这台机器上都是 000）。
 
 ## 安装程序（v4.7.0）
 

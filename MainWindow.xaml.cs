@@ -33,7 +33,6 @@ public partial class MainWindow : Window
     private bool _readyFired;
 
     private HudWindow? _hud;
-    private MobileServer? _mobile;
     private HwndSource? _hotkeySource;
     private const int HotkeyShowMain = 0x9001;
     private const int HotkeyToggleHud = 0x9002;
@@ -90,7 +89,6 @@ public partial class MainWindow : Window
             }
 
             _hud?.Close();
-            _mobile?.Dispose();
         };
     }
 
@@ -319,13 +317,8 @@ public partial class MainWindow : Window
         Ready?.Invoke();
 
         ApplyHudSetting();
+        ApplyBackdrop();
 
-        if (AppSettings.Current.MobileRemote)
-        {
-            _mobile = new MobileServer();
-            _mobile.Start();
-            Runtime.Status($"手机遥控：{MobileServer.Url}（配对码 {_mobile.PairCode}）");
-        }
 
         if (!string.IsNullOrWhiteSpace(_initialUri))
             await LaunchUriAsync(_initialUri!);
@@ -381,9 +374,60 @@ public partial class MainWindow : Window
             settings.SyncThemeBox();
     }
 
+    /// <summary>应用自定义背景：图片铺满 + 遮罩，并把面板刷成半透明让图透出来。</summary>
+    public void ApplyBackdrop()
+    {
+        var path = AppSettings.Current.BackgroundImage;
+
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+        {
+            BackdropLayer.Visibility = Visibility.Collapsed;
+            BackdropImage.Source = null;
+
+            foreach (var key in new[] { "WindowBrush", "SidebarBrush", "SurfaceBrush", "SurfaceAltBrush", "TextBrush", "MutedBrush" })
+                Resources.Remove(key);
+
+            return;
+        }
+
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1600;
+            bitmap.EndInit();
+            bitmap.Freeze();
+
+            BackdropImage.Source = bitmap;
+            BackdropLayer.Visibility = Visibility.Visible;
+
+            var dim = Math.Clamp(AppSettings.Current.BackgroundDim, 0, 80) / 100.0;
+
+            // 有背景图时统一走"深色玻璃"：遮罩变暗、文字转浅色，
+            // 否则浅色主题的深色文字压在任意图片上会看不清。
+            BackdropDim.Opacity = dim;
+            BackdropDim.Background = Brushes.Black;
+
+            Resources["WindowBrush"] = new SolidColorBrush(Color.FromArgb(0x2E, 0x07, 0x0B, 0x0C));
+            Resources["SidebarBrush"] = new SolidColorBrush(Color.FromArgb(0xB4, 0x0A, 0x10, 0x12));
+            Resources["SurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xD2, 0x0C, 0x12, 0x14));
+            Resources["SurfaceAltBrush"] = new SolidColorBrush(Color.FromArgb(0xC8, 0x11, 0x1A, 0x1C));
+            Resources["TextBrush"] = new SolidColorBrush(Color.FromRgb(0xE9, 0xF6, 0xF1));
+            Resources["MutedBrush"] = new SolidColorBrush(Color.FromRgb(0xA6, 0xC1, 0xB8));
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"背景图加载失败：{ex.Message}");
+            BackdropLayer.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private void RefreshThemeChrome()
     {
         ThemeButton.Content = ThemeManager.IsDark ? "☀  浅色" : "☾  深色";
+        ApplyBackdrop();
     }
 
     private void ChannelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
