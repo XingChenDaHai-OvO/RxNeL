@@ -3,7 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
 
             <TextBlock x:Name="StatusText"
                        Text="准备就绪"
@@ -25,17 +30,25 @@
                       Content="多开模式"
                       Style="{StaticResource BigCheck}"
                       HorizontalAlignment="Center"
-                      Margin="0,30,0,0" />
+                      Margin="0,24,0,0" />
 
-            <TextBlock x:Name="HintText"
-                       Text="启动前会自动检查客户端版本、写入 FastFlags、应用模组与字体"
-                       FontSize="11"
-                       Foreground="{DynamicResource MutedBrush}"
-                       HorizontalAlignment="Center"
-                       TextAlignment="Center"
-                       TextWrapping="Wrap"
-                       Margin="0,16,0,0" />
-
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                <Button x:Name="StoreButton" Content="Robux 充值" Style="{StaticResource GhostButton}"
+                        Height="30" Padding="14,2" FontSize="12" Click="Store_Click" />
+                <Button x:Name="RecentRefreshButton" Content="刷新最近" Style="{StaticResource GhostButton}"
+                        Height="30" Padding="14,2" FontSize="12" Margin="8,0,0,0" Click="RecentRefresh_Click" />
+            </StackPanel>
         </StackPanel>
+
+        <!-- 最近玩过 -->
+        <Border x:Name="RecentPanel" Grid.Row="1" Style="{StaticResource Card}"
+                Margin="0,12,0,0" Padding="14,10,14,12" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="最近玩过" Style="{StaticResource Section}" Margin="0,0,0,8" FontSize="12" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="210">
+                    <WrapPanel x:Name="RecentList" Orientation="Horizontal" />
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

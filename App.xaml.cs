@@ -256,6 +256,19 @@ public partial class App : Application
             return true;
         }
 
+        if (args.Any(a => a.Equals("--recent", StringComparison.OrdinalIgnoreCase)))
+        {
+            var games = System.Threading.Tasks.Task.Run(() => RecentGames.RefreshAsync())
+                .GetAwaiter().GetResult();
+
+            Console.WriteLine($"最近 {games.Count} 条：");
+
+            foreach (var g in games)
+                Console.WriteLine($"  {g.PlaceId,12}  {g.LastPlayedText,-10}  {g.Name}");
+
+            return true;
+        }
+
         if (args.Any(a => a.Equals("--netdiag", StringComparison.OrdinalIgnoreCase)))
         {
             var report = System.Threading.Tasks.Task.Run(() => Diagnostics.NetDiagAsync())

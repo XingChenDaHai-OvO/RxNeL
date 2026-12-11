@@ -104,6 +104,49 @@ RxNeL.exe --uitest <目录>           :: 逐页渲染浅色/深色截图
 - **字体预览**：用 `GlyphTypeface` 读取字体文件的族名，再以 `FontFamily(new Uri(path), "./#name")` 加载，
   不需要安装到系统。
 
+## 概览页：最近玩过 / Robux 充值（v5.0.0）
+
+![概览](shots/tab0-概览-dark.png)
+
+**最近玩过**：读 `%LOCALAPPDATA%\Roblox\logs` 里的 `placeId`，按"最新一次"排序，
+再补名字和图标：
+
+| 步骤 | 接口 |
+|---|---|
+| 抽 placeId | 正则扫日志（`placeId: 123` / `placeId=123`），带日志时间戳 |
+| place → universe | `apis.roblox.com/universes/v1/places/{id}/universe` |
+| 名字 | `games.roblox.com/v1/games?universeIds=` |
+| 图标 | `thumbnails.roblox.com/v1/games/icons`，**下载到本地** `Cache\icons\<universeId>.png` |
+
+去重按"主干名"：`[UPD 🆕] BloxStrike` 和 `[更新] BloxStrike` 视为同一款，只留最近一次。
+点卡片打开 `roblox.com/games/<placeId>`（浏览器里点 Play 就走启动器）。
+
+命令行自检：
+
+```bat
+> RxNeL.exe --recent
+最近 4 条：
+  131016067532670  1 小时前    One A Day 🔥 100+ Daily Puzzles
+  108194354348181  2 小时前    [UPD 🆕] BloxStrike
+    2916899287     2 小时前    Blackhawk Rescue Mission 5
+     14422394494   3 小时前    Conquer The World WW2
+```
+
+**Robux 充值**：概览页按钮直达 3fplayer 的 Roblox 充值页（`https://m.3fplayer.cn/game/roblox`），
+地址存在 `Settings.RobuxStoreUrl`，想换随时改。
+
+## 接管 Roblox（v5.0.0，Bloxstrap 式）
+
+设置 → 通用 → 接管 Roblox：
+
+| 按钮 | 行为 |
+|---|---|
+| 接管 roblox-player | 先把官方命令备份到 `Settings.OriginalPlayerCommand`，再写 `HKCU\Software\Classes
+oblox-player` 指向本启动器 |
+| 恢复官方 | 有备份就写回原命令；没备份就删掉 HKCU 覆盖 |
+
+状态行会显示当前是否接管。HKCU 覆盖优先于 HKLM 的官方注册，所以不需要管理员权限。
+
 ## 自定义背景（v4.9.0）
 
 设置 → 外观 → 启动器背景：

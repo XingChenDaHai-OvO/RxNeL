@@ -34,6 +34,15 @@
                 </StackPanel>
 
 
+                <TextBlock Text="接管 Roblox" Style="{StaticResource Section}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="接管 roblox-player" Style="{StaticResource PrimaryButton}"
+                            Padding="14,6" Margin="0,0,8,0" Click="TakeOver_Click" />
+                    <Button Content="恢复官方" Style="{StaticResource GhostButton}" Padding="14,6" Click="Restore_Click" />
+                </StackPanel>
+                <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Muted}" Margin="0,8,0,0" FontSize="11"
+                           Text="未接管：浏览器点 Play 仍由官方启动器处理" />
+
                 <TextBlock Text="浮窗与热键" Style="{StaticResource Section}" />
                 <CheckBox x:Name="HudCheck" Style="{StaticResource InputCheck}"
                           Content="显示常驻小窗（客户端版本 / 多开 / 账号数 / 运行时长）" />

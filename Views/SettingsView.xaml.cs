@@ -44,6 +44,7 @@ public partial class SettingsView : UserControl
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
+        RefreshProtocolStatus();
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
@@ -239,5 +240,25 @@ public partial class SettingsView : UserControl
         {
             UpdateStatusText.Text = $"检查失败：{ex.Message}";
         }
+    }
+    // ─────────────────────────── 接管 Roblox ───────────────────────────
+
+    private void TakeOver_Click(object sender, RoutedEventArgs e)
+    {
+        ProtocolRegistrar.TakeOver(out var message);
+        RefreshProtocolStatus(message);
+    }
+
+    private void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        ProtocolRegistrar.Restore(out var message);
+        RefreshProtocolStatus(message);
+    }
+
+    private void RefreshProtocolStatus(string? message = null)
+    {
+        ProtocolStatus.Text = message ?? (ProtocolRegistrar.IsTakenOver()
+            ? "已接管：浏览器点 Play 交给本启动器"
+            : "未接管：浏览器点 Play 仍由官方启动器处理");
     }
 }
