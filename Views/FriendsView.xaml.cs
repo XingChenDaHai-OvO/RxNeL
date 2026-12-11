@@ -198,6 +198,13 @@ public partial class FriendsView : UserControl
         _presence.RobloxUserId = profile.UserId;
         _presence.AvatarUrl = profile.AvatarUrl;
 
+        if (!AppSettings.Current.LanFriends)
+        {
+            CloudEmptyText.Text = "局域网好友已关闭（设置 → 通用 可开启，需要允许防火墙入站）";
+            _ = InitCloudAsync();
+            return;
+        }
+
         _chat.Start();
         _presence.ChatPort = _chat.Port;
         _presence.Start();

@@ -198,7 +198,13 @@ public partial class LaunchView : UserControl
 
         panel.ToolTip = $"{game.Name}\n{game.LastPlayedText}\n点击打开 Roblox 页面";
         panel.Cursor = System.Windows.Input.Cursors.Hand;
-        panel.MouseLeftButtonUp += (_, _) => OpenUrl(game.GameUrl);
+        panel.MouseLeftButtonUp += (_, _) =>
+        {
+            if (GameLauncher.TryLaunch(game.PlaceId, out var message))
+                Runtime.Status($"{game.Name} {message}");
+            else
+                OpenUrl(game.GameUrl);
+        };
 
         return panel;
     }

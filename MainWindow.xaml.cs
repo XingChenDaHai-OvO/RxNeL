@@ -21,8 +21,9 @@ public partial class MainWindow : Window
     private static readonly (string Title, string Subtitle)[] NavItems =
     {
         ("概览", "检查更新并启动客户端"),
+        ("功能", "最近玩过 / Robux 充值 / 快捷入口"),
         ("账号", "记录并验证 Roblox 账号（仅存本机）"),
-        ("好友", "局域网好友 / 群聊 / 在线状态"),
+        ("好友", "群聊 / 在线状态 / 启动器 ID"),
         ("设置", "引擎 / 内容 / 美化 / 通用 / 日志")
     };
 
@@ -167,8 +168,9 @@ public partial class MainWindow : Window
         UserControl view = index switch
         {
             0 => new LaunchView(),
-            1 => new AccountsView(),
-            2 => new FriendsView(),
+            1 => new FeaturesView(),
+            2 => new AccountsView(),
+            3 => new FriendsView(),
             _ => new SettingsHubView()
         };
 
@@ -283,7 +285,7 @@ public partial class MainWindow : Window
     public UserControl? PageView(int index) => _views.TryGetValue(index, out var view) ? view : null;
 
     public SettingsHubView? SettingsHub =>
-        _views.Count > 3 ? _views[3] as SettingsHubView : null;
+        _views.Count > 4 ? _views[4] as SettingsHubView : null;
 
     public string PageNameAt(int index) => index >= 0 && index < NavItems.Length ? NavItems[index].Title : "?";
 

@@ -34,6 +34,9 @@
                 </StackPanel>
 
 
+                <CheckBox x:Name="LanFriendsCheck" Style="{StaticResource InputCheck}"
+                          Content="局域网好友（监听 UDP 27100 / TCP；关闭后启动器不申请网络权限）" />
+
                 <TextBlock Text="接管 Roblox" Style="{StaticResource Section}" />
                 <StackPanel Orientation="Horizontal">
                     <Button Content="接管 roblox-player" Style="{StaticResource PrimaryButton}"

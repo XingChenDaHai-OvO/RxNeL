@@ -43,6 +43,7 @@ public partial class SettingsView : UserControl
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
+        LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
         RefreshProtocolStatus();
         HudCheck.IsChecked = settings.ShowHud;
@@ -111,6 +112,7 @@ public partial class SettingsView : UserControl
         settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
+        settings.LanFriends = LanFriendsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;

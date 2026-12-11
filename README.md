@@ -104,6 +104,56 @@ RxNeL.exe --uitest <目录>           :: 逐页渲染浅色/深色截图
 - **字体预览**：用 `GlyphTypeface` 读取字体文件的族名，再以 `FontFamily(new Uri(path), "./#name")` 加载，
   不需要安装到系统。
 
+## 功能板块（v5.1.0）
+
+![功能](shots/tab1-功能-dark.png)
+
+侧边栏新增「功能」，把分散的入口收在一起：
+
+| 区块 | 内容 |
+|---|---|
+| Robux 充值 | 前往 3fplayer 充值页 + 复制链接（地址存在 `Settings.RobuxStoreUrl`） |
+| 最近玩过 | 大号卡片网格，**左键直接启动**，右键打开游戏页，可手动刷新 |
+| 快捷入口 | Roblox 官网 / 账户设置 / Robux 交易记录 |
+
+### 点卡片直接进游戏
+
+不用打开网页，也不用 cookie：
+
+```bat
+"<Versions>\version-xxx\RobloxPlayerBeta.exe" "roblox://experiences/start?placeId=2916899287"
+```
+
+实测日志：
+
+```
+[FLog::GameJoinLoadTime] placeid:2916899287, universeid:1054526971, referral_page:DeepLink
+[FLog::Network] serverId: 128.116.55.33|56244
+```
+
+`referral_page:DeepLink` 说明走的就是客户端自己的 deep link 通道，用的是客户端里已存的登录态。
+失败（比如客户端没登录）会自动退回打开游戏页面。
+
+## 启动时不再申请网络权限（v5.1.0）
+
+原因是「预热」会在启动阶段构建所有页面，包括好友页 —— 好友页会起 UDP 27100 心跳和 TCP 聊天监听，
+于是每次启动都触发 Windows 防火墙弹窗。
+
+改法：
+
+- 新增设置 `LanFriends`（默认 **关**）：开关在 设置 → 通用 → 「局域网好友」
+- 关闭时不绑定任何端口，好友页会提示"This feature is off"
+- 云端好友不受影响（只做出站 HTTPS）
+
+实测（启动后 9 秒）：
+
+```
+TCP 监听: 无
+UDP 端点: 无
+```
+
+没有监听就没有防火墙弹窗。要用局域网好友时再打开开关即可。
+
 ## 概览页：最近玩过 / Robux 充值（v5.0.0）
 
 ![概览](shots/tab0-概览-dark.png)
