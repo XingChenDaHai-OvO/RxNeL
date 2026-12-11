@@ -50,18 +50,9 @@
                     <TextBlock Text="anon key" Style="{StaticResource Muted}" Width="200" VerticalAlignment="Center" />
                     <PasswordBox x:Name="SupabaseKeyBox" Style="{StaticResource InputPassword}" Width="360" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,6,0,6">
-                    <TextBlock Text="Appwrite 端点" Style="{StaticResource Muted}" Width="200" VerticalAlignment="Center" />
-                    <TextBox x:Name="AppwriteEndpointBox" Style="{StaticResource InputBox}" Width="360"
-                             ToolTip="https://sgp.cloud.appwrite.io/v1" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBlock Text="Appwrite 项目 ID" Style="{StaticResource Muted}" Width="200" VerticalAlignment="Center" />
-                    <TextBox x:Name="AppwriteProjectBox" Style="{StaticResource InputBox}" Width="360" />
-                </StackPanel>
 
                 <TextBlock x:Name="BackendStatus" Style="{StaticResource Muted}" Margin="0,2,0,0"
-                           Text="配了 Appwrite 就用它的邮箱验证码（自带发信，不用 SMTP）；否则退回 Supabase" />
+                           Text="留空则只用本机档案；好友功能需要这条链路" />
 
                 <TextBlock Text="网络" Style="{StaticResource Section}" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">

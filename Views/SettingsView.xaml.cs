@@ -48,8 +48,6 @@ public partial class SettingsView : UserControl
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
         SupabaseUrlBox.Text = settings.SupabaseUrl;
-        AppwriteEndpointBox.Text = settings.AppwriteEndpoint;
-        AppwriteProjectBox.Text = settings.AppwriteProjectId;
         SupabaseKeyBox.Password = settings.SupabaseAnonKey;
         RobloxLocaleBox.Text = settings.RobloxLocale;
         GameLocaleBox.Text = settings.GameLocale;
@@ -115,8 +113,6 @@ public partial class SettingsView : UserControl
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
-        settings.AppwriteEndpoint = AppwriteEndpointBox.Text.Trim().TrimEnd('/');
-        settings.AppwriteProjectId = AppwriteProjectBox.Text.Trim();
         settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
         settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
         settings.ProxyUrl = ProxyBox.Text.Trim();
@@ -132,11 +128,9 @@ public partial class SettingsView : UserControl
 
         settings.Save();
 
-        BackendStatus.Text = Backend.AppwriteClient.Configured
-            ? "已配置 Appwrite：注册走它的邮箱验证码（自带发信）"
-            : Backend.SupabaseClient.Configured
-                ? "已配置 Supabase：注册走它的验证码/链接"
-                : "未配置：注册只写本机";
+        BackendStatus.Text = Backend.SupabaseClient.Configured
+            ? "已配置：好友与启动器 ID 可用"
+            : "未配置：只能用本机档案";
 
         MainWindow.Instance?.ApplyHudSetting();
         Runtime.Status("设置已保存");

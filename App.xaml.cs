@@ -277,32 +277,6 @@ public partial class App : Application
             return true;
         }
 
-        var awIndex = Array.FindIndex(args, a => a.Equals("--appwrite", StringComparison.OrdinalIgnoreCase));
-
-        if (awIndex >= 0 && awIndex + 2 < args.Length)
-        {
-            AppSettings.Current.AppwriteEndpoint = args[awIndex + 1].TrimEnd('/');
-            AppSettings.Current.AppwriteProjectId = args[awIndex + 2];
-            AppSettings.Current.Save();
-
-            Console.WriteLine($"appwrite = {AppSettings.Current.AppwriteEndpoint} (project {AppSettings.Current.AppwriteProjectId})");
-
-            var health = System.Threading.Tasks.Task.Run(async () =>
-            {
-                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-                using var request = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get,
-                    AppSettings.Current.AppwriteEndpoint + "/health");
-
-                request.Headers.TryAddWithoutValidation("X-Appwrite-Project", AppSettings.Current.AppwriteProjectId);
-
-                using var response = await http.SendAsync(request);
-                return $"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}".Trim();
-            }).GetAwaiter().GetResult();
-
-            Console.WriteLine("health: " + health);
-            return true;
-        }
-
         var smtpIndex = Array.FindIndex(args, a => a.Equals("--smtp", StringComparison.OrdinalIgnoreCase));
 
         if (smtpIndex >= 0 && smtpIndex + 7 < args.Length)
