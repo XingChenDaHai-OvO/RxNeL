@@ -20,6 +20,8 @@ public partial class LaunchView : UserControl
 
         Runtime.StatusChanged += OnStatus;
 
+        HomeActions.Visibility = AppSettings.Current.ShowRecentOnHome ? Visibility.Visible : Visibility.Collapsed;
+
         Loaded += (_, _) =>
         {
             RefreshState();
@@ -116,13 +118,14 @@ public partial class LaunchView : UserControl
     {
         RecentList.Children.Clear();
 
-        if (games.Count == 0 || !AppSettings.Current.ShowRecentOnHome)
-        {
-            RecentPanel.Visibility = Visibility.Collapsed;
-            return;
-        }
+        var showRecent = AppSettings.Current.ShowRecentOnHome && games.Count > 0;
 
-        RecentPanel.Visibility = AppSettings.Current.ShowRecentOnHome ? Visibility.Visible : Visibility.Collapsed;
+        RecentPanel.Visibility = showRecent ? Visibility.Visible : Visibility.Collapsed;
+        HomeActions.Visibility = showRecent ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!showRecent) return;
+
+        HomeActions.Visibility = AppSettings.Current.ShowRecentOnHome ? Visibility.Visible : Visibility.Collapsed;
 
         foreach (var game in games.Take(14))
             RecentList.Children.Add(BuildTile(game));

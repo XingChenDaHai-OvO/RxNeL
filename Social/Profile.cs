@@ -12,16 +12,63 @@ namespace RxNeL.Social;
 /// </summary>
 public sealed class Profile
 {
+    public string Email { get; set; } = "";
     public string RobloxUsername { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public long UserId { get; set; }
     public string AvatarUrl { get; set; } = "";
     public DateTimeOffset RegisteredAt { get; set; } = DateTimeOffset.Now;
+    public string MachineTag { get; set; } = "";
+
+    /// <summary>后端（Supabase）用户 ID；为空表示只在本机注册。</summary>
+    public string BackendUserId { get; set; } = "";
 
     /// <summary>邮箱是否已通过后端验证。</summary>
+    public bool EmailConfirmed { get; set; }
+
+    /// <summary>云端 refresh token（DPAPI 加密），用于免登录恢复会话。</summary>
+    public string RefreshTokenProtected { get; set; } = "";
 
     /// <summary>启动器密码（DPAPI 加密），用于云端自动登录。</summary>
     public string PasswordProtected { get; set; } = "";
+
+    public void SetPassword(string password)
+    {
+        PasswordProtected = string.IsNullOrEmpty(password) ? "" : Accounts.Dpapi.Protect(password);
+        Save();
+    }
+
+    public void SetRefreshToken(string token)
+    {
+        RefreshTokenProtected = string.IsNullOrEmpty(token) ? "" : Accounts.Dpapi.Protect(token);
+        Save();
+    }
+
+    public static string? GetRefreshToken()
+    {
+        var value = Current.RefreshTokenProtected;
+
+        if (string.IsNullOrEmpty(value)) return null;
+
+        try { return Accounts.Dpapi.Unprotect(value); }
+        catch { return null; }
+    }
+
+    public static string? GetPassword()
+    {
+        var value = Current.PasswordProtected;
+
+        if (string.IsNullOrEmpty(value)) return null;
+
+        try
+        {
+            return Accounts.Dpapi.Unprotect(value);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     public static string FilePath => Path.Combine(Paths.AppDir, "profile.json");
 
@@ -99,6 +146,45 @@ public sealed class Profile
     }
 
     /// <summary>本机是否已经注册过（防止重复注册）。</summary>
+    public static bool MachineAlreadyRegistered()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\RxNeL");
+            return key?.GetValue("Registered") is int value && value == 1;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     // ─────────────────────────── 校验 ───────────────────────────
+
+    private static readonly Regex EmailRegex = new(
+        @"^[A-Za-z0-9._%+\-]+@([A-Za-z0-9\-]+\.)+[A-Za-z]{2,}$",
+        RegexOptions.Compiled);
+
+    public static (bool Ok, string Message) ValidateEmail(string email)
+    {
+        email = email.Trim();
+
+        if (!EmailRegex.IsMatch(email))
+            return (false, "邮箱格式不对");
+
+        var domain = email[(email.IndexOf('@') + 1)..];
+
+        try
+        {
+            var addresses = System.Net.Dns.GetHostAddresses(domain);
+
+            return addresses.Length > 0
+                ? (true, $"{domain} 可解析（未做真实收信验证，本机无后端）")
+                : (false, $"{domain} 解析不到地址");
+        }
+        catch
+        {
+            return (false, $"{domain} 无法解析，检查是否有拼写错误");
+        }
+    }
 }

@@ -43,12 +43,13 @@ public partial class SettingsView : UserControl
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
-        RecentHomeCheck.IsChecked = settings.ShowRecentOnHome;
         LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
+        SupabaseUrlBox.Text = settings.SupabaseUrl;
+        SupabaseKeyBox.Password = settings.SupabaseAnonKey;
         RobloxLocaleBox.Text = settings.RobloxLocale;
         GameLocaleBox.Text = settings.GameLocale;
         DiscordIdBox.Text = settings.DiscordClientId;
@@ -110,11 +111,12 @@ public partial class SettingsView : UserControl
         settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
-        settings.ShowRecentOnHome = RecentHomeCheck.IsChecked == true;
         settings.LanFriends = LanFriendsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
+        settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
+        settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
         settings.ProxyUrl = ProxyBox.Text.Trim();
         settings.RobloxLocale = string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim();
         settings.GameLocale = string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim();
@@ -127,6 +129,10 @@ public partial class SettingsView : UserControl
         settings.UpdateManifestUrl = UpdateManifestBox.Text.Trim();
 
         settings.Save();
+
+        BackendStatus.Text = Backend.SupabaseClient.Configured
+            ? "已配置：好友与启动器 ID 可用"
+            : "未配置：只能用本机档案";
 
         MainWindow.Instance?.ApplyHudSetting();
         Runtime.Status("设置已保存");
@@ -191,7 +197,7 @@ public partial class SettingsView : UserControl
         {
             UpdateStatusText.Text = $"当前版本：v{UpdateChecker.LocalVersion}（未配置更新源）";
             AppDialog.Info(Window.GetWindow(this), "启动器更新",
-                "还没有配置更新源。在下方填 GitHub 仓库（owner/repo）或自定义清单 URL。");
+                "还没有配置更新源。在下方填 GitHub 仓库（owner/repo）或自定义清单 URL");
             return;
         }
 

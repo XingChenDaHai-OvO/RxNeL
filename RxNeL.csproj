@@ -10,8 +10,8 @@
     <DefineConstants>$(DefineConstants);WPF</DefineConstants>
     <AssemblyName>RxNeL</AssemblyName>
     <RootNamespace>RxNeL</RootNamespace>
-    <Version>5.2.0</Version>
-    <FileVersion>5.2.0.0</FileVersion>
+    <Version>5.3.0</Version>
+    <FileVersion>5.3.0.0</FileVersion>
     <Product>Rx | NeL</Product>
     <AssemblyTitle>Rx | NeL</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>

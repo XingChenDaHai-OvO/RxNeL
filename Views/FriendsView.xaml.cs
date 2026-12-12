@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using RxNeL.Accounts;
+using RxNeL.Backend;
 using RxNeL.Social;
 
 namespace RxNeL.Views;
@@ -32,6 +33,9 @@ public partial class FriendsView : UserControl
     private string _selfName = Environment.MachineName;
     private bool _socialStarted;
     private bool _skipBackendPrompt;
+    private CloudFriend? _cloudFriend;
+    private DispatcherTimer? _cloudTimer;
+    private DateTimeOffset _cloudCursor = DateTimeOffset.UtcNow;
 
     public FriendsView()
     {
@@ -48,7 +52,8 @@ public partial class FriendsView : UserControl
 
         Loaded += (_, _) =>
         {
-            StartSocialIfReady();
+            ApplyBackendMode();
+            ApplyRegistrationState();
         };
 
         Unloaded += (_, _) =>
@@ -61,6 +66,94 @@ public partial class FriendsView : UserControl
     }
 
     // ─────────────────────────── 注册 ───────────────────────────
+
+    private void ApplyRegistrationState()
+    {
+        var profile = Profile.Current;
+        var cloudReady = Backend.SupabaseClient.Configured && profile.EmailConfirmed && !_skipBackendPrompt;
+
+        if (cloudReady)
+        {
+            RegisterCard.Visibility = Visibility.Collapsed;
+            FriendsRoot.Visibility = Visibility.Visible;
+
+            SelfNameText.Text = string.IsNullOrWhiteSpace(profile.DisplayName) ? profile.RobloxUsername : profile.DisplayName;
+            SelfEmailText.Text = Backend.CloudSocial.MyId is { Length: > 0 } id ? id : "（云端 ID 待生成）";
+            SelfText.Text = string.IsNullOrWhiteSpace(profile.RobloxUsername)
+                ? "本机档案"
+                : $"@{profile.RobloxUsername} · ID {profile.UserId}";
+
+            _ = LoadSelfAvatarAsync(profile);
+            StartSocial(profile);
+            return;
+        }
+
+        RegisterCard.Visibility = Visibility.Visible;
+        FriendsRoot.Visibility = Visibility.Collapsed;
+
+        RobloxNameBox.Text = string.IsNullOrWhiteSpace(profile.RobloxUsername) ? "" : profile.RobloxUsername;
+        SkipButton.Visibility = profile.HasAccount ? Visibility.Visible : Visibility.Collapsed;
+
+        RegisterStatus.Text = Backend.SupabaseClient.Configured
+            ? "填 Roblox 用户名，一键开通（不需要邮箱和验证码）"
+            : "后端未配置：仅本机档案可用（设置 → 通用 → 云后端）";
+    }
+
+    private void ApplyBackendMode()
+    {
+        // 验证系统已移除：只剩「一键开通」
+        OpenButton.IsEnabled = Backend.SupabaseClient.Configured;
+        OpenButton.Content = Backend.SupabaseClient.Configured ? "一键开通" : "后端未配置";
+    }
+
+    private async void Open_Click(object sender, RoutedEventArgs e)
+    {
+        var username = RobloxNameBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            RegisterStatus.Text = "先填 Roblox 用户名";
+            return;
+        }
+
+        OpenButton.IsEnabled = false;
+        RegisterStatus.Text = "正在开通…";
+
+        try
+        {
+            var message = await Backend.CloudSocial.OpenAsync(username);
+
+            RegisterStatus.Text = message;
+
+            if (message.StartsWith("已开通", StringComparison.Ordinal))
+                ApplyRegistrationState();
+        }
+        catch (Exception ex)
+        {
+            RegisterStatus.Text = $"开通失败：{ex.Message}";
+        }
+        finally
+        {
+            OpenButton.IsEnabled = true;
+        }
+    }
+
+    private void Skip_Click(object sender, RoutedEventArgs e)
+    {
+        _skipBackendPrompt = true;
+        ApplyRegistrationState();
+    }
+
+    private void Reset_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AppDialog.Confirm(Window.GetWindow(this), "清空资料",
+                "清空本机注册资料？好友与聊天记录保留，但需要重新开通"))
+            return;
+
+        Profile.Reset();
+        RegisterStatus.Text = "已清空，可以重新开通";
+        ApplyRegistrationState();
+    }
 
     private async Task LoadSelfAvatarAsync(Profile profile)
     {
@@ -89,15 +182,6 @@ public partial class FriendsView : UserControl
             SelfAvatar.Source = TryDecodeImage(Convert.ToBase64String(fallback));
     }
 
-    private void StartSocialIfReady()
-    {
-        var profile = Profile.Current;
-
-        if (!profile.HasAccount) return;
-
-        StartSocial(profile);
-    }
-
     private void StartSocial(Profile profile)
     {
         if (_socialStarted) return;
@@ -116,6 +200,8 @@ public partial class FriendsView : UserControl
 
         if (!AppSettings.Current.LanFriends)
         {
+            CloudEmptyText.Text = "局域网好友已关闭（设置 → 通用 可开启，需要允许防火墙入站）";
+            _ = InitCloudAsync();
             return;
         }
 
@@ -126,7 +212,199 @@ public partial class FriendsView : UserControl
         RefreshPeerList();
         RefreshGroupList();
         _refreshTimer.Start();
+
+        _ = InitCloudAsync();
     }
+
+    // ─────────────────────────── 云端好友 ───────────────────────────
+
+    private async Task InitCloudAsync()
+    {
+        if (!Backend.CloudSocial.Ready) return;
+
+        var state = await Backend.CloudSocial.SignInAsync();
+
+        MyIdText.Text = Backend.CloudSocial.MyId is { Length: > 0 } id ? id : "（登录失败）";
+
+        if (!Backend.CloudSocial.SignedIn)
+        {
+            CloudEmptyText.Text = state;
+            return;
+        }
+
+        await RefreshCloudAsync();
+
+        _cloudTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _cloudTimer.Tick += async (_, _) =>
+        {
+            await Backend.CloudSocial.HeartbeatAsync();
+            await PollCloudAsync();
+        };
+        _cloudTimer.Start();
+
+        await Backend.CloudSocial.HeartbeatAsync();
+    }
+
+    private async Task RefreshCloudAsync()
+    {
+        var friends = await Backend.CloudSocial.ListFriendsAsync();
+
+        CloudList.Children.Clear();
+        CloudEmptyText.Visibility = friends.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MyIdText.Text = Backend.CloudSocial.MyId;
+
+        foreach (var friend in friends)
+        {
+            var row = new Border
+            {
+                Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(0, 0, 0, 6),
+                CornerRadius = new CornerRadius(8),
+                Background = (Brush)FindResource("SurfaceAltBrush")
+            };
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var dot = new System.Windows.Shapes.Ellipse
+            {
+                Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Fill = (Brush)FindResource(friend.Online ? "SuccessBrush" : "MutedBrush")
+            };
+
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock
+            {
+                Text = friend.Title, FontSize = 12, Foreground = (Brush)FindResource("TextBrush")
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = $"{friend.LauncherId} · {friend.OnlineText}", FontSize = 10,
+                Foreground = (Brush)FindResource("MutedBrush")
+            });
+
+            var chat = new Button
+            {
+                Content = "聊天", Style = (Style)FindResource("GhostButton"),
+                Height = 24, Padding = new Thickness(10, 2, 10, 2), FontSize = 11
+            };
+
+            var captured = friend;
+            chat.Click += (_, _) => OpenCloudChat(captured);
+
+            Grid.SetColumn(dot, 0);
+            Grid.SetColumn(text, 1);
+            Grid.SetColumn(chat, 2);
+
+            grid.Children.Add(dot);
+            grid.Children.Add(text);
+            grid.Children.Add(chat);
+
+            row.Child = grid;
+            CloudList.Children.Add(row);
+        }
+    }
+
+    private async void AddById_Click(object sender, RoutedEventArgs e)
+    {
+        var input = FriendIdBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            Runtime.Status("先输入对方的启动器 ID");
+            return;
+        }
+
+        try
+        {
+            var (friend, message) = await Backend.CloudSocial.SearchAsync(input);
+
+            if (friend is null)
+            {
+                Runtime.Status(message);
+                return;
+            }
+
+            Runtime.Status(await Backend.CloudSocial.AddFriendAsync(friend));
+            FriendIdBox.Clear();
+
+            await RefreshCloudAsync();
+        }
+        catch (Exception ex)
+        {
+            Runtime.Status($"加好友失败：{ex.Message}");
+        }
+    }
+
+    private void CopyMyId_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(Backend.CloudSocial.MyId)) return;
+
+        Clipboard.SetText(Backend.CloudSocial.MyId);
+        Runtime.Status($"已复制我的 ID：{Backend.CloudSocial.MyId}");
+    }
+
+    private void OpenCloudChat(CloudFriend friend)
+    {
+        _cloudFriend = friend;
+
+        _current = ChatStore.GetOrCreateDirect("cloud-" + friend.Id, friend.Title);
+
+        ChatTitle.Text = friend.Title;
+        ChatSubtitle.Text = $"{friend.LauncherId} · 云端私聊（对方不必在同一局域网）";
+
+        RenderMessages();
+    }
+
+    private async Task PollCloudAsync()
+    {
+        if (!Backend.CloudSocial.SignedIn) return;
+
+        try
+        {
+            var messages = await Backend.CloudSocial.PollAsync(_cloudCursor);
+
+            foreach (var message in messages)
+            {
+                if (message.created_at > _cloudCursor)
+                    _cloudCursor = message.created_at;
+
+                if (_current is null || _cloudFriend is null) continue;
+                if (message.sender != _cloudFriend.Id && message.recipient != _cloudFriend.Id) continue;
+
+                var local = new ChatMessage
+                {
+                    Id = message.id,
+                    ConversationId = _current.Id,
+                    FromId = message.sender,
+                    FromName = message.sender == Backend.CloudSocial.MyUserId ? _selfName : _cloudFriend.Title,
+                    Kind = message.kind == "image" ? ChatKind.Image : ChatKind.Text,
+                    Text = message.kind == "image" ? "" : (message.body ?? ""),
+                    ImageBase64 = message.kind == "image" ? message.body : null,
+                    SentAt = message.created_at
+                };
+
+                if (ChatStore.MessagesOf(_current.Id).Any(m => m.Id == local.Id)) continue;
+
+                ChatStore.AddMessage(local);
+
+                if (message.sender != Backend.CloudSocial.MyUserId)
+                {
+                    AppendMessage(local);
+                    ScrollToEnd();
+                }
+            }
+        }
+        catch
+        {
+            // 轮询失败静默
+        }
+    }
+
+    // ─────────────────────────── 左侧列表 ───────────────────────────
 
     private void RefreshPeerList()
     {
@@ -284,6 +562,7 @@ public partial class FriendsView : UserControl
 
     private void OpenConversation(Conversation conversation)
     {
+        _cloudFriend = null;
         _current = conversation;
 
         ChatTitle.Text = conversation.Name;
@@ -300,7 +579,7 @@ public partial class FriendsView : UserControl
 
         if (peers.Count == 0)
         {
-            AppDialog.Info(Window.GetWindow(this), "新建群聊", "还没有发现局域网内的好友。\n让好友打开本启动器，等几秒再试。");
+            AppDialog.Info(Window.GetWindow(this), "新建群聊", "还没有发现局域网内的好友。\n让好友打开本启动器，等几秒再试");
             return;
         }
 
@@ -384,6 +663,29 @@ public partial class FriendsView : UserControl
 
     private async System.Threading.Tasks.Task SendToConversationAsync(ChatMessage message)
     {
+        // 云好友：走 Supabase，不依赖局域网
+        if (_cloudFriend is not null)
+        {
+            try
+            {
+                var body = message.Kind == ChatKind.Image ? message.ImageBase64 ?? "" : message.Text;
+                var kind = message.Kind == ChatKind.Image ? "image" : "text";
+
+                await CloudSocial.SendMessageAsync(_cloudFriend.Id, body, kind);
+
+                ChatStore.AddMessage(message);
+                AppendMessage(message);
+                ScrollToEnd();
+                Runtime.Status($"已发送给 {_cloudFriend.Title}");
+            }
+            catch (Exception ex)
+            {
+                Runtime.Status($"发送失败：{ex.Message}");
+            }
+
+            return;
+        }
+
         ChatStore.AddMessage(message);
         AppendMessage(message);
         ScrollToEnd();

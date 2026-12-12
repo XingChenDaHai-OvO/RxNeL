@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         ("功能", "最近玩过 / Robux 充值 / 快捷入口"),
         ("账号", "记录并验证 Roblox 账号（仅存本机）"),
         ("好友", "局域网好友 / 群聊 / 在线状态"),
-        ("设置", "引擎 / 内容 / 美化 / 通用 / 日志")
+        ("设置", "通用 / 接管 / 引擎 / 内容 / 美化 / 日志")
     };
 
     private readonly Dictionary<int, UserControl> _views = new();

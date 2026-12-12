@@ -22,7 +22,7 @@
             </StackPanel>
 
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" Margin="0,10,0,0"
-                       Text="写入后会生成 ClientSettings\ClientAppSettings.json（原文件备份为 *.rbxlite.bak）。部分 Flag 由 Roblox 服务端下发，本地覆盖可能无效。" />
+                       Text="写入后会生成 ClientSettings\ClientAppSettings.json（原文件备份为 *.rbxlite.bak）。部分 Flag 由 Roblox 服务端下发，本地覆盖可能无效" />
 
             <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>

@@ -4,8 +4,39 @@
 
     <Grid>
 
-        <!-- 好友 / 群聊（局域网） -->
-        <Grid x:Name="FriendsRoot" Visibility="Visible">
+        <!-- 未注册：先绑定邮箱 + Roblox 账号 -->
+        <Border x:Name="RegisterCard" Style="{StaticResource Card}" Visibility="Collapsed"
+                VerticalAlignment="Center" HorizontalAlignment="Center" Width="480" Padding="24">
+            <StackPanel>
+                <TextBlock Text="开通好友功能" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,14"
+                           Text="不需要邮箱、不需要验证码。填 Roblox 用户名即可生成你的启动器 ID，好友靠 ID 互相添加" />
+
+                <TextBlock Text="Roblox 用户名" Style="{StaticResource Muted}" Margin="0,0,0,4" />
+                <TextBox x:Name="RobloxNameBox" Style="{StaticResource InputBox}" Height="30"
+                         ToolTip="不是显示名，是 @ 后面那个唯一用户名" />
+
+                <Button x:Name="OpenButton" Content="一键开通" Style="{StaticResource PrimaryButton}"
+                        Height="34" Margin="0,16,0,0" Click="Open_Click" />
+
+                <TextBlock x:Name="RegisterStatus" Style="{StaticResource Muted}" Margin="0,12,0,0"
+                           TextWrapping="Wrap" Text="开通后会得到形如 RX-7K3M2P 的 ID，发给朋友即可互加好友" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" FontSize="11"
+                               Text="想重新开通？" />
+                    <Button Content="清空本机资料" Style="{StaticResource GhostButton}" Height="26"
+                            FontSize="11" Padding="10,2" Margin="8,0,0,0" Click="Reset_Click" />
+                    <Button x:Name="SkipButton" Content="先用本机档案" Style="{StaticResource GhostButton}"
+                            Height="26" FontSize="11" Padding="10,2" Margin="8,0,0,0"
+                            Visibility="Collapsed" Click="Skip_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 已注册：好友 / 群聊 -->
+        <Grid x:Name="FriendsRoot" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="268" />
                 <ColumnDefinition Width="*" />
@@ -26,6 +57,27 @@
                                            Foreground="{DynamicResource MutedBrush}" />
                             </StackPanel>
                         </StackPanel>
+
+                        <TextBlock Text="我的启动器 ID" Style="{StaticResource Section}" Margin="0,12,0,4" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="MyIdText" Text="RX-······" FontFamily="Consolas"
+                                       FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <Button Content="复制" Style="{StaticResource GhostButton}" Height="24"
+                                    FontSize="11" Padding="8,1" Margin="8,0,0,0" Click="CopyMyId_Click" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBox x:Name="FriendIdBox" Style="{StaticResource InputBox}" Height="26"
+                                     FontSize="11" ToolTip="输入对方的 RX-XXXXXX" />
+                            <Button Content="加好友" Style="{StaticResource GhostButton}" Height="26"
+                                    FontSize="11" Padding="8,1" Margin="6,0,0,0" Click="AddById_Click" />
+                        </StackPanel>
+
+                        <TextBlock Text="云好友" Style="{StaticResource Section}" Margin="0,10,0,4" />
+                        <TextBlock x:Name="CloudEmptyText" Style="{StaticResource Muted}" FontSize="10"
+                                   Text="还没有云好友：把上面的 ID 给对方，或者输入对方的 ID" />
+                        <StackPanel x:Name="CloudList" />
 
                         <TextBlock Text="局域网好友" Style="{StaticResource Section}" Margin="0,10,0,6" />
                         <TextBlock x:Name="NoPeerText" Style="{StaticResource Muted}" FontSize="11"

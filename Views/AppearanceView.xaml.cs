@@ -99,7 +99,7 @@ public partial class AppearanceView : UserControl
 
         if (version is null || FontBox.SelectedItem is not string font)
         {
-            AppDialog.Info(Window.GetWindow(this), "美化", "先安装客户端并选一个字体。");
+            AppDialog.Info(Window.GetWindow(this), "美化", "先安装客户端并选一个字体");
             return;
         }
 

@@ -112,7 +112,7 @@ public partial class FlagsView : UserControl
 
         if (version is null)
         {
-            AppDialog.Info(Window.GetWindow(this), "引擎", "尚未安装客户端，无法写入 FastFlags。");
+            AppDialog.Info(Window.GetWindow(this), "引擎", "尚未安装客户端，无法写入 FastFlags");
             return;
         }
 

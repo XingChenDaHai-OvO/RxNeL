@@ -15,7 +15,7 @@
             </StackPanel>
 
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" Margin="0,10,0,0"
-                       Text="目录结构与客户端版本目录一致（如 content\textures\xxx.png）。覆盖前原文件备份为 *.rbxlite.bak；客户端更新换目录后需重新应用。" />
+                       Text="目录结构与客户端版本目录一致（如 content\textures\xxx.png）。覆盖前原文件备份为 *.rbxlite.bak；客户端更新换目录后需重新应用" />
 
             <TextBox x:Name="ListBox" Style="{StaticResource InputBox}" IsReadOnly="True"
                      AcceptsReturn="True" TextWrapping="NoWrap"

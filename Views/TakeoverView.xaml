@@ -7,7 +7,7 @@
             <StackPanel>
                 <TextBlock Text="接管 Roblox" Style="{StaticResource Section}" Margin="0,0,0,8" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
-                           Text="接管 roblox-player 协议后，浏览器点 Play 会交给本启动器处理（和 Bloxstrap 的行为一致）。不需要管理员权限：只在 HKCU 写覆盖。" />
+                           Text="接管 roblox-player 协议后，浏览器点 Play 会交给本启动器处理（和 Bloxstrap 的行为一致）。不需要管理员权限：只在 HKCU 写覆盖" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                     <Button Content="接管 roblox-player" Style="{StaticResource PrimaryButton}"

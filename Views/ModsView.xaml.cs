@@ -24,7 +24,7 @@ public partial class ModsView : UserControl
 
         if (mods.Count == 0)
         {
-            lines.AppendLine("（空）点「打开模组目录」会建立 content\\textures、content\\sounds、content\\fonts 骨架并附说明文件。");
+            lines.AppendLine("（空）点「打开模组目录」会建立 content\\textures、content\\sounds、content\\fonts 骨架并附说明文件");
         }
         else
         {
@@ -58,7 +58,7 @@ public partial class ModsView : UserControl
 
         if (version is null)
         {
-            AppDialog.Info(Window.GetWindow(this), "内容", "尚未安装客户端，无法应用模组。");
+            AppDialog.Info(Window.GetWindow(this), "内容", "尚未安装客户端，无法应用模组");
             return;
         }
 
@@ -84,7 +84,7 @@ public partial class ModsView : UserControl
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (!AppDialog.Confirm(Window.GetWindow(this), "清空模组目录",
-                "删除模组目录里的所有文件？已覆盖到客户端的文件请先点「还原原始文件」。"))
+                "删除模组目录里的所有文件？已覆盖到客户端的文件请先点「还原原始文件」"))
 
         try
         {

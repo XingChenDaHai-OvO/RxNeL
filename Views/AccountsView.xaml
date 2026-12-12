@@ -18,7 +18,7 @@
                 </StackPanel>
 
                 <TextBlock x:Name="AddStatus" Style="{StaticResource Muted}" Margin="0,10,0,0"
-                           Text="用户名会校验是否存在；密码用 Windows DPAPI 加密后存本机。" />
+                           Text="用户名会校验是否存在；密码用 Windows DPAPI 加密后存本机" />
             </StackPanel>
         </Border>
 
