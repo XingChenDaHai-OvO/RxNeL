@@ -1,4 +1,7 @@
+using System;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace RxNeL;
 
@@ -17,6 +20,27 @@ public partial class DialogWindow : Window
     public DialogWindow()
     {
         InitializeComponent();
+
+        if (!Array.Exists(Environment.GetCommandLineArgs(),
+                a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
+                     a.Equals("--perftest", StringComparison.OrdinalIgnoreCase)))
+        {
+            RootBorder.Opacity = 0;
+            var scale = new ScaleTransform(0.96, 0.96);
+            RootBorder.RenderTransform = scale;
+            var duration = TimeSpan.FromMilliseconds(160);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+            Loaded += (_, _) =>
+            {
+                RootBorder.BeginAnimation(OpacityProperty,
+                    new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                    new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                    new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+            };
+        }
     }
 
     public void Setup(string title, string message, bool confirm, bool error)

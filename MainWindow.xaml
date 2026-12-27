@@ -20,7 +20,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="64" />
-                <RowDefinition Height="78" />
+                <RowDefinition Height="68" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -68,11 +68,10 @@
                 </Grid>
             </Border>
 
-            <!-- 页面标题、顶部启动区与全局工具栏 -->
+            <!-- 页面标题与全局工具栏 -->
             <Grid Grid.Row="1" Background="Transparent" Margin="24,0,24,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -81,14 +80,7 @@
                     <TextBlock x:Name="PageSubtitle" Style="{StaticResource Subtitle}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,22,0">
-                    <CheckBox x:Name="GlobalMultiCheck" Content="多开模式" Style="{StaticResource BigCheck}"
-                              FontSize="12" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <Button x:Name="GlobalLaunchButton" Content="启动 Roblox" Style="{StaticResource HeroButton}"
-                            Width="180" Height="40" FontSize="15" Padding="14,0" Click="GlobalLaunchButton_Click" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <ComboBox x:Name="ChannelBox" Style="{StaticResource InputCombo}"
                               Width="136" Height="32" Margin="0,0,8,0" />
                     <Button x:Name="UpdateButton" Content="客户端更新" Style="{StaticResource GhostButton}"

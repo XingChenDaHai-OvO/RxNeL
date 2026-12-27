@@ -96,11 +96,12 @@ public partial class SettingsHubView : UserControl
             return;
         }
 
+        var direction = _active >= 0 && index > _active ? 1 : -1;
         var incoming = EnsureSection(index);
         SectionHost.Content = incoming;
 
         if (!IsAutomationRun)
-            AnimateSectionIn(incoming);
+            AnimateSectionIn(incoming, direction);
 
         if (index < _buttons.Count)
             _buttons[index].IsChecked = true;
@@ -112,21 +113,30 @@ public partial class SettingsHubView : UserControl
         a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
              a.Equals("--perftest", StringComparison.OrdinalIgnoreCase));
 
-    private static void AnimateSectionIn(UserControl view)
+    private static void AnimateSectionIn(UserControl view, int direction)
     {
-        var duration = TimeSpan.FromMilliseconds(160);
-        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(200);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         view.BeginAnimation(OpacityProperty, null);
         view.Opacity = 0;
 
-        var translate = new TranslateTransform(8, 0);
-        view.RenderTransform = translate;
+        var scale = new ScaleTransform(0.985, 0.985);
+        var translate = new TranslateTransform(direction * 16, 0);
+        var group = new TransformGroup();
+        group.Children.Add(scale);
+        group.Children.Add(translate);
+        view.RenderTransformOrigin = new Point(0.5, 0.5);
+        view.RenderTransform = group;
 
         view.BeginAnimation(OpacityProperty,
             new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.985, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.985, 1, duration) { EasingFunction = ease });
         translate.BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(8, 0, duration) { EasingFunction = ease });
+            new DoubleAnimation(direction * 16, 0, duration) { EasingFunction = ease });
     }
 
     /// <summary>主页导航离开设置或关闭窗口时由 MainWindow 调用。</summary>

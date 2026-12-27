@@ -55,10 +55,6 @@ public partial class MainWindow : Window
 
         BuildNav();
 
-        GlobalMultiCheck.IsChecked = AppSettings.Current.MultiInstance;
-        GlobalMultiCheck.Checked += (_, _) => SaveGlobalMultiInstance(true);
-        GlobalMultiCheck.Unchecked += (_, _) => SaveGlobalMultiInstance(false);
-
         ChannelBox.ItemsSource = new[] { "production", "ztrprod", "zfeatured", "zintegration", "zlive" };
         ChannelBox.SelectedItem = AppSettings.Current.Channel;
         ChannelBox.SelectionChanged += ChannelBox_SelectionChanged;
@@ -342,13 +338,14 @@ public partial class MainWindow : Window
         var watch = System.Diagnostics.Stopwatch.StartNew();
 
         var nextView = EnsureView(index);
+        var direction = _activePage >= 0 && index > _activePage ? 1 : -1;
 
         if (!ReferenceEquals(PageHost.Content, nextView))
         {
             PageHost.Content = nextView;
 
             if (!IsAutomationRun)
-                AnimatePageIn(nextView);
+                AnimatePageIn(nextView, direction);
         }
 
         PageTitle.Text = NavItems[index].Title;
@@ -366,55 +363,32 @@ public partial class MainWindow : Window
         a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
              a.Equals("--perftest", StringComparison.OrdinalIgnoreCase));
 
-    private static void AnimatePageIn(UserControl view)
+    private static void AnimatePageIn(UserControl view, int direction)
     {
-        var duration = TimeSpan.FromMilliseconds(190);
-        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(240);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         view.BeginAnimation(OpacityProperty, null);
         view.Opacity = 0;
 
-        var translate = new TranslateTransform(0, 10);
-        view.RenderTransform = translate;
+        var scale = new ScaleTransform(0.985, 0.985);
+        var translate = new TranslateTransform(direction * 18, 8);
+        var group = new TransformGroup();
+        group.Children.Add(scale);
+        group.Children.Add(translate);
+        view.RenderTransformOrigin = new Point(0.5, 0.5);
+        view.RenderTransform = group;
 
         view.BeginAnimation(OpacityProperty,
             new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.985, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.985, 1, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(direction * 18, 0, duration) { EasingFunction = ease });
         translate.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
-    }
-
-    private void SaveGlobalMultiInstance(bool value)
-    {
-        if (AppSettings.Current.MultiInstance == value) return;
-
-        AppSettings.Current.MultiInstance = value;
-        AppSettings.Current.Save();
-
-        Runtime.Status(value ? "多开已开启" : "多开已关闭");
-    }
-
-    private async void GlobalLaunchButton_Click(object sender, RoutedEventArgs e)
-    {
-        var button = (Button)sender;
-
-        button.IsEnabled = false;
-
-        try
-        {
-            await LaunchFlow.RunAsync(this, LaunchHandler.CreateAppTarget(AppSettings.Current));
-        }
-        catch (Exception ex)
-        {
-            Runtime.Status($"启动失败：{ex.Message}");
-            AppDialog.Error(this, "启动失败", ex.Message);
-        }
-        finally
-        {
-            button.IsEnabled = true;
-
-            if (PageView(0) is LaunchView launchView)
-                launchView.RefreshState();
-        }
+            new DoubleAnimation(8, 0, duration) { EasingFunction = ease });
     }
 
     // ─────────────────────────── 生命周期 ───────────────────────────

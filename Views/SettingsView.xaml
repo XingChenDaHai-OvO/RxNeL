@@ -44,8 +44,6 @@
                                       Width="190" Height="34" HorizontalAlignment="Left"
                                       SelectionChanged="ThemeBox_SelectionChanged" />
                         </Grid>
-                        <CheckBox x:Name="RecentHomeCheck" Style="{StaticResource InputCheck}"
-                                  Content="概览页显示最近玩过" />
                     </StackPanel>
                 </Border>
 

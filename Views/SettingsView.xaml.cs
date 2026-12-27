@@ -50,7 +50,6 @@ public partial class SettingsView : UserControl
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
-        RecentHomeCheck.IsChecked = settings.ShowRecentOnHome;
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
@@ -75,7 +74,7 @@ public partial class SettingsView : UserControl
         foreach (var box in new[]
                  {
                      FastFlagCheck, RpcCheck, ModsCheck, AutoUpdateCheck, MinimizeCheck, AppUpdateCheck,
-                     LegacyArgsCheck, LanFriendsCheck, CleanLaunchCheck, RecentHomeCheck, HudCheck, HotkeyCheck
+                     LegacyArgsCheck, LanFriendsCheck, CleanLaunchCheck, HudCheck, HotkeyCheck
                  })
         {
             box.Checked += OnSettingChanged;
@@ -123,7 +122,6 @@ public partial class SettingsView : UserControl
             (LegacyArgsCheck.IsChecked == true).ToString(),
             (LanFriendsCheck.IsChecked == true).ToString(),
             (CleanLaunchCheck.IsChecked == true).ToString(),
-            (RecentHomeCheck.IsChecked == true).ToString(),
             (HudCheck.IsChecked == true).ToString(),
             (HotkeyCheck.IsChecked == true).ToString(),
             SupabaseUrlBox.Text.Trim().TrimEnd('/'),
@@ -167,7 +165,6 @@ public partial class SettingsView : UserControl
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
         settings.LanFriends = LanFriendsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
-        settings.ShowRecentOnHome = RecentHomeCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
         settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
