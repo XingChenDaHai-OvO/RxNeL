@@ -18,13 +18,19 @@ public partial class FeaturesView : UserControl
         InitializeComponent();
 
         ShowStoreUrl();
-        _ = LoadRecentAsync();
+        Render(RecentGames.Latest.Count > 0 ? RecentGames.Latest.ToList() : RecentGames.Load());
 
         Loaded += (_, _) =>
         {
             ShowStoreUrl();
+            RecentGames.Updated -= OnRecentUpdated;
+            RecentGames.Updated += OnRecentUpdated;
+            RecentGames.StartAutoRefresh();
+            Render(RecentGames.Latest.Count > 0 ? RecentGames.Latest.ToList() : RecentGames.Load());
             _ = LoadRecentAsync();
         };
+
+        Unloaded += (_, _) => RecentGames.Updated -= OnRecentUpdated;
     }
 
     private void ShowStoreUrl()
@@ -55,6 +61,46 @@ public partial class FeaturesView : UserControl
         ? "https://m.3fplayer.cn/game/roblox"
         : AppSettings.Current.RobuxStoreUrl.Trim();
 
+    // ─────────────────────────── 快捷启动 ───────────────────────────
+
+    private void QuickLaunch_Click(object sender, RoutedEventArgs e) => TryQuickLaunch();
+
+    private void QuickBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+
+        e.Handled = true;
+        TryQuickLaunch();
+    }
+
+    private void TryQuickLaunch()
+    {
+        var input = QuickBox.Text.Trim();
+
+        if (input.Length == 0)
+        {
+            QuickStatus.Text = "先输入 Place ID 或游戏链接";
+            return;
+        }
+
+        if (!GameLauncher.TryParsePlaceId(input, out var placeId))
+        {
+            QuickStatus.Text = "没认出游戏 ID，检查一下输入";
+            return;
+        }
+
+        if (GameLauncher.TryLaunch(placeId, out var message))
+        {
+            QuickStatus.Text = $"正在启动 Place {placeId}";
+            Runtime.Status($"快捷启动 Place {placeId} {message}");
+        }
+        else
+        {
+            QuickStatus.Text = message;
+            Runtime.Status(message);
+        }
+    }
+
     // ─────────────────────────── 最近玩过 ───────────────────────────
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
@@ -67,7 +113,14 @@ public partial class FeaturesView : UserControl
     {
         try
         {
-            var games = force ? await RecentGames.RefreshAsync() : RecentGames.Load();
+            List<RecentGame> games;
+
+            if (force)
+                games = await RecentGames.RefreshAsync();
+            else if (RecentGames.Latest.Count > 0)
+                games = RecentGames.Latest.ToList();
+            else
+                games = RecentGames.Load();
 
             if (games.Count == 0)
                 games = await RecentGames.RefreshAsync();
@@ -80,6 +133,17 @@ public partial class FeaturesView : UserControl
         }
     }
 
+    private void OnRecentUpdated(List<RecentGame> games)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => Render(games)));
+            return;
+        }
+
+        Render(games);
+    }
+
     private void Render(List<RecentGame> games)
     {
         RecentList.Children.Clear();
@@ -90,7 +154,7 @@ public partial class FeaturesView : UserControl
             return;
         }
 
-        RecentHint.Text = "左键直接启动，右键打开游戏页";
+        RecentHint.Text = "左键启动，右键打开网页";
 
         foreach (var game in games)
             RecentList.Children.Add(BuildTile(game));
@@ -98,17 +162,29 @@ public partial class FeaturesView : UserControl
 
     private UIElement BuildTile(RecentGame game)
     {
-        var panel = new StackPanel { Width = 96, Margin = new Thickness(2, 0, 12, 12), Cursor = Cursors.Hand };
+        var card = new Border
+        {
+            Width = 124,
+            Margin = new Thickness(3, 3, 9, 8),
+            Padding = new Thickness(9, 9, 9, 10),
+            CornerRadius = new CornerRadius(15),
+            BorderThickness = new Thickness(1),
+            Cursor = Cursors.Hand
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "SurfaceAltBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+
+        var panel = new StackPanel();
 
         var icon = new Border
         {
-            Width = 80,
-            Height = 80,
-            CornerRadius = new CornerRadius(16),
-            Background = (Brush)FindResource("SurfaceAltBrush"),
+            Width = 104,
+            Height = 104,
+            CornerRadius = new CornerRadius(12),
             HorizontalAlignment = HorizontalAlignment.Center,
             ClipToBounds = true
         };
+        icon.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
 
         var image = new Image { Stretch = Stretch.UniformToFill };
 
@@ -120,7 +196,7 @@ public partial class FeaturesView : UserControl
                 bitmap.BeginInit();
                 bitmap.UriSource = new Uri(game.IconUrl, UriKind.RelativeOrAbsolute);
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.DecodePixelWidth = 160;
+                bitmap.DecodePixelWidth = 200;
                 bitmap.EndInit();
                 image.Source = bitmap;
             }
@@ -134,33 +210,46 @@ public partial class FeaturesView : UserControl
 
         var name = new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(game.Name) ? $"Place {game.PlaceId}" : game.Name,
-            FontSize = 10,
-            Margin = new Thickness(0, 6, 0, 0),
+            Text = game.DisplayName,
+            FontSize = 11.5,
+            FontWeight = FontWeights.Medium,
+            Margin = new Thickness(0, 8, 0, 0),
             TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 96,
-            Foreground = (Brush)FindResource("TextBrush")
+            MaxWidth = 104
         };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
         var time = new TextBlock
         {
             Text = game.LastPlayedText,
-            FontSize = 9,
-            TextAlignment = TextAlignment.Center,
-            Foreground = (Brush)FindResource("MutedBrush")
+            FontSize = 9.5,
+            Margin = new Thickness(0, 3, 0, 0),
+            TextAlignment = TextAlignment.Center
         };
+        time.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
 
         panel.Children.Add(icon);
         panel.Children.Add(name);
         panel.Children.Add(time);
 
-        panel.ToolTip = $"{game.Name}\n{game.LastPlayedText}\n左键启动 / 右键打开游戏页";
+        card.Child = panel;
+        card.ToolTip = $"{game.DisplayName}\n{game.LastPlayedText}\n左键启动 / 右键打开游戏页";
 
-        panel.MouseLeftButtonUp += (_, _) => Launch(game);
-        panel.MouseRightButtonUp += (_, _) => OpenUrl(game.GameUrl);
+        card.MouseEnter += (_, _) =>
+        {
+            card.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        };
+        card.MouseLeave += (_, _) =>
+        {
+            card.SetResourceReference(Border.BackgroundProperty, "SurfaceAltBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        };
+        card.MouseLeftButtonUp += (_, _) => Launch(game);
+        card.MouseRightButtonUp += (_, _) => OpenUrl(game.GameUrl);
 
-        return panel;
+        return card;
     }
 
     /// <summary>直接启动：找到已安装的客户端，用 roblox:// deep link 拉起。</summary>
@@ -168,7 +257,7 @@ public partial class FeaturesView : UserControl
     {
         if (GameLauncher.TryLaunch(game.PlaceId, out var message))
         {
-            Runtime.Status($"{game.Name} {message}");
+            Runtime.Status($"{game.DisplayName} {message}");
             return;
         }
 

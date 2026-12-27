@@ -7,6 +7,10 @@ namespace RxNeL.Views;
 public partial class SettingsView : UserControl
 {
     private bool _loading;
+    private bool _dirty;
+    private string _savedSnapshot = string.Empty;
+
+    public bool IsDirty => _dirty;
 
     public SettingsView()
     {
@@ -17,9 +21,10 @@ public partial class SettingsView : UserControl
         ThemeBox.Items.Add("深色");
 
         LoadFromSettings();
+        AttachDirtyHandlers();
 
         ThemeManager.Changed += SyncThemeBox;
-        Loaded += (_, _) => SyncThemeBox();
+        Loaded += (_, _) => { SyncThemeBox(); UpdateSaveState(); };
     }
 
     private void LoadFromSettings()
@@ -45,6 +50,7 @@ public partial class SettingsView : UserControl
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
+        RecentHomeCheck.IsChecked = settings.ShowRecentOnHome;
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
@@ -60,6 +66,159 @@ public partial class SettingsView : UserControl
         UpdateStatusText.Text = $"当前版本：v{UpdateChecker.LocalVersion}";
 
         _loading = false;
+        _savedSnapshot = CaptureSnapshot();
+        SetDirtyState(false);
+    }
+
+    private void AttachDirtyHandlers()
+    {
+        foreach (var box in new[]
+                 {
+                     FastFlagCheck, RpcCheck, ModsCheck, AutoUpdateCheck, MinimizeCheck, AppUpdateCheck,
+                     LegacyArgsCheck, LanFriendsCheck, CleanLaunchCheck, RecentHomeCheck, HudCheck, HotkeyCheck
+                 })
+        {
+            box.Checked += OnSettingChanged;
+            box.Unchecked += OnSettingChanged;
+        }
+
+        foreach (var box in new[]
+                 {
+                     ProxyBox, SupabaseUrlBox, RobloxLocaleBox, GameLocaleBox, DiscordIdBox, TemplateBox,
+                     UpdateRepoBox, UpdateManifestBox
+                 })
+        {
+            box.TextChanged += OnSettingChanged;
+        }
+
+        SupabaseKeyBox.PasswordChanged += OnSettingChanged;
+    }
+
+    private void OnSettingChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+
+        var wasDirty = _dirty;
+        var dirty = CaptureSnapshot() != _savedSnapshot;
+
+        if (dirty)
+            SetDirtyState(true);
+        else
+            SetDirtyState(false);
+
+        if (dirty && !wasDirty)
+            Runtime.Status("设置已修改，尚未保存");
+    }
+
+    private string CaptureSnapshot()
+    {
+        return string.Join("\u001F", new[]
+        {
+            (FastFlagCheck.IsChecked == true).ToString(),
+            (RpcCheck.IsChecked == true).ToString(),
+            (ModsCheck.IsChecked == true).ToString(),
+            (AutoUpdateCheck.IsChecked == true).ToString(),
+            (MinimizeCheck.IsChecked == true).ToString(),
+            (AppUpdateCheck.IsChecked == true).ToString(),
+            (LegacyArgsCheck.IsChecked == true).ToString(),
+            (LanFriendsCheck.IsChecked == true).ToString(),
+            (CleanLaunchCheck.IsChecked == true).ToString(),
+            (RecentHomeCheck.IsChecked == true).ToString(),
+            (HudCheck.IsChecked == true).ToString(),
+            (HotkeyCheck.IsChecked == true).ToString(),
+            SupabaseUrlBox.Text.Trim().TrimEnd('/'),
+            SupabaseKeyBox.Password.Trim(),
+            ProxyBox.Text.Trim(),
+            string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim(),
+            string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim(),
+            string.IsNullOrWhiteSpace(DiscordIdBox.Text) ? "1155498055195816006" : DiscordIdBox.Text.Trim(),
+            string.IsNullOrWhiteSpace(TemplateBox.Text) ? LaunchHandler.DefaultArgsTemplate : TemplateBox.Text.Trim(),
+            UpdateRepoBox.Text.Trim(),
+            UpdateManifestBox.Text.Trim()
+        });
+    }
+
+    private void SetDirtyState(bool dirty)
+    {
+        _dirty = dirty;
+        UpdateSaveState();
+    }
+
+    private void UpdateSaveState()
+    {
+        SaveButton.IsEnabled = _dirty;
+        DiscardButton.IsEnabled = _dirty;
+        SaveStateDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
+            _dirty ? "DangerBrush" : "SuccessBrush");
+        SaveStateText.Text = _dirty ? "有未保存的更改" : "所有更改已保存";
+    }
+
+    private void SaveChanges()
+    {
+        var settings = AppSettings.Current;
+
+        settings.EnableFastFlags = FastFlagCheck.IsChecked == true;
+        settings.EnableDiscordRpc = RpcCheck.IsChecked == true;
+        settings.EnableMods = ModsCheck.IsChecked == true;
+        settings.AutoUpdate = AutoUpdateCheck.IsChecked == true;
+        settings.MinimizeOnLaunch = MinimizeCheck.IsChecked == true;
+        settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
+
+        settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
+        settings.LanFriends = LanFriendsCheck.IsChecked == true;
+        settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
+        settings.ShowRecentOnHome = RecentHomeCheck.IsChecked == true;
+        settings.ShowHud = HudCheck.IsChecked == true;
+        settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
+        settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
+        settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
+        settings.ProxyUrl = ProxyBox.Text.Trim();
+        settings.RobloxLocale = string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim();
+        settings.GameLocale = string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim();
+        settings.DiscordClientId = string.IsNullOrWhiteSpace(DiscordIdBox.Text) ? "1155498055195816006" : DiscordIdBox.Text.Trim();
+        settings.LaunchArgsTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text)
+            ? LaunchHandler.DefaultArgsTemplate
+            : TemplateBox.Text.Trim();
+        settings.UpdateRepo = UpdateRepoBox.Text.Trim();
+        settings.UpdateManifestUrl = UpdateManifestBox.Text.Trim();
+
+        settings.Save();
+
+        Accounts.RobloxAuth.ResetClient();
+        MainWindow.Instance?.ApplyHudSetting();
+
+        _savedSnapshot = CaptureSnapshot();
+        SetDirtyState(false);
+        SaveStateText.Text = $"已保存 {DateTime.Now:HH:mm:ss}";
+
+        BackendStatus.Text = Backend.SupabaseClient.Configured
+            ? "已配置：好友与启动器 ID 可用"
+            : "未配置：只能用本机档案";
+
+        Runtime.Status("设置已保存");
+    }
+
+    /// <summary>离开设置页/关闭窗口前调用：有未保存修改就询问保存、不保存或取消。</summary>
+    public bool ConfirmLeaveUnsaved(Window? owner)
+    {
+        if (!IsDirty) return true;
+
+        var choice = AppDialog.AskSaveOrDiscard(owner ?? Window.GetWindow(this));
+
+        switch (choice)
+        {
+            case SavePromptChoice.Save:
+                SaveChanges();
+                return true;
+
+            case SavePromptChoice.Discard:
+                LoadFromSettings();
+                Runtime.Status("已放弃未保存的设置");
+                return true;
+
+            default:
+                return false;
+        }
     }
 
     public void SyncThemeBox()
@@ -101,41 +260,13 @@ public partial class SettingsView : UserControl
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var settings = AppSettings.Current;
+        SaveChanges();
+    }
 
-        settings.EnableFastFlags = FastFlagCheck.IsChecked == true;
-        settings.EnableDiscordRpc = RpcCheck.IsChecked == true;
-        settings.EnableMods = ModsCheck.IsChecked == true;
-        settings.AutoUpdate = AutoUpdateCheck.IsChecked == true;
-        settings.MinimizeOnLaunch = MinimizeCheck.IsChecked == true;
-        settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
-
-        settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
-        settings.LanFriends = LanFriendsCheck.IsChecked == true;
-        settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
-        settings.ShowHud = HudCheck.IsChecked == true;
-        settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
-        settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
-        settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
-        settings.ProxyUrl = ProxyBox.Text.Trim();
-        settings.RobloxLocale = string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim();
-        settings.GameLocale = string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim();
-        settings.DiscordClientId = string.IsNullOrWhiteSpace(DiscordIdBox.Text) ? "1155498055195816006" : DiscordIdBox.Text.Trim();
-        settings.LaunchArgsTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text)
-            ? LaunchHandler.DefaultArgsTemplate
-            : TemplateBox.Text.Trim();
-
-        settings.UpdateRepo = UpdateRepoBox.Text.Trim();
-        settings.UpdateManifestUrl = UpdateManifestBox.Text.Trim();
-
-        settings.Save();
-
-        BackendStatus.Text = Backend.SupabaseClient.Configured
-            ? "已配置：好友与启动器 ID 可用"
-            : "未配置：只能用本机档案";
-
-        MainWindow.Instance?.ApplyHudSetting();
-        Runtime.Status("设置已保存");
+    private void Discard_Click(object sender, RoutedEventArgs e)
+    {
+        LoadFromSettings();
+        Runtime.Status("已放弃未保存的设置");
     }
 
     private async void NetDiag_Click(object sender, RoutedEventArgs e)
@@ -157,37 +288,100 @@ public partial class SettingsView : UserControl
 
     private async void TestProxy_Click(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.ProxyUrl = ProxyBox.Text.Trim();
-        AppSettings.Current.Save();
+        var proxy = ProxyBox.Text.Trim();
+        var oldProxy = AppSettings.Current.ProxyUrl;
+
+        AppSettings.Current.ProxyUrl = proxy;
 
         ProxyStatus.Text = "正在测试…";
 
         Accounts.RobloxAuth.ResetClient();
-        var result = await Accounts.RobloxAuth.LookupAsync("Roblox");
 
-        ProxyStatus.Text = result.Reachable
-            ? $"网络可用（{AppSettings.Current.ProxyUrl}）：{result.Message}"
-            : $"不通：{result.Message}";
+        try
+        {
+            var result = await Accounts.RobloxAuth.LookupAsync("Roblox");
+
+            ProxyStatus.Text = result.Reachable
+                ? $"网络可用（{proxy}）：{result.Message}"
+                : $"不通：{result.Message}";
+        }
+        finally
+        {
+            // 测试代理只验证当前输入，不偷偷保存设置
+            AppSettings.Current.ProxyUrl = oldProxy;
+            Accounts.RobloxAuth.ResetClient();
+        }
     }
 
-
-    private static async Task<string> DownloadSetupAsync(string url)
+    private void OpenClientDir_Click(object sender, RoutedEventArgs e)
     {
-        System.IO.Directory.CreateDirectory(Paths.UpdateDir);
+        var dir = Paths.VersionsDir;
 
-        var target = System.IO.Path.Combine(Paths.UpdateDir, "RxNeL-Setup.exe");
+        if (!System.IO.Directory.Exists(dir))
+        {
+            DiagHint.Text = "没找到 Roblox 客户端目录";
+            return;
+        }
 
-        if (System.IO.File.Exists(target))
-            System.IO.File.Delete(target);
-
-        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        var bytes = await http.GetByteArrayAsync(url);
-
-        await System.IO.File.WriteAllBytesAsync(target, bytes);
-
-        Logger.Info($"安装包已下载：{target}（{bytes.Length} 字节）");
-        return target;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            DiagHint.Text = $"打开失败：{ex.Message}";
+        }
     }
+
+    private void KillClients_Click(object sender, RoutedEventArgs e)
+    {
+        var processes = System.Diagnostics.Process.GetProcessesByName("RobloxPlayerBeta");
+
+        if (processes.Length == 0)
+        {
+            DiagHint.Text = "没有运行中的 Roblox 客户端";
+            return;
+        }
+
+        var confirmed = AppDialog.Confirm(Window.GetWindow(this), "结束 Roblox 客户端",
+            $"结束 {processes.Length} 个运行中的 Roblox 客户端？未保存的进度可能丢失");
+
+        if (!confirmed)
+        {
+            foreach (var process in processes) process.Dispose();
+            return;
+        }
+
+        var killed = 0;
+
+        foreach (var process in processes)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill();
+                    killed++;
+                }
+            }
+            catch
+            {
+                // 进程可能刚好退出或没有权限
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        DiagHint.Text = $"已结束 {killed} 个 Roblox 客户端";
+        Runtime.Status(DiagHint.Text);
+    }
+
 
     private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {
@@ -219,22 +413,9 @@ public partial class SettingsView : UserControl
                     $"发现新版本 v{info.Version}，现在下载并重启更新？"))
                 return;
 
-            var installed = UpdateChecker.IsInstalled(out var location);
-
-            // 安装版：优先用安装包覆盖安装，版本号/卸载器才会一起更新
-            if (installed && !string.IsNullOrWhiteSpace(info.SetupUrl))
-            {
-                UpdateStatusText.Text = "正在下载安装包…";
-
-                var setupPath = await DownloadSetupAsync(info.SetupUrl);
-
-                UpdateChecker.RunInstaller(setupPath, location);
-                Application.Current.Shutdown();
-                return;
-            }
-
+            UpdateStatusText.Text = "正在下载新版本…";
             var path = await UpdateChecker.DownloadAsync(info);
-            UpdateChecker.ApplyAndRestart(path);
+            UpdateChecker.ApplyAndRestart(path, @"D:\DSH\RxNeL\bin\Release\net8.0-windows\RxNeL.exe");
             Application.Current.Shutdown();
         }
         catch (Exception ex)

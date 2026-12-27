@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace RxNeL.Views;
 
@@ -47,8 +49,8 @@ public partial class SettingsHubView : UserControl
                 Content = Sections[i].Title,
                 Style = (Style)FindResource("NavButton"),
                 GroupName = "settings-nav",
-                Height = 34,
-                Margin = new Thickness(2, 1, 2, 1)
+                Height = 38,
+                Margin = new Thickness(2, 2, 2, 2)
             };
 
             var index = i;
@@ -82,12 +84,62 @@ public partial class SettingsHubView : UserControl
         if (index < 0 || index >= Sections.Length) return;
         if (index == _active) return;
 
-        SectionHost.Content = EnsureSection(index);
+        // 从「通用」切走前提醒未保存的修改
+        if (_active == 0 &&
+            _views.TryGetValue(0, out var oldView) &&
+            oldView is SettingsView oldSettings &&
+            oldSettings.IsDirty &&
+            !oldSettings.ConfirmLeaveUnsaved(Window.GetWindow(this)))
+        {
+            if (_active < _buttons.Count)
+                _buttons[_active].IsChecked = true;
+            return;
+        }
+
+        var incoming = EnsureSection(index);
+        SectionHost.Content = incoming;
+
+        if (!IsAutomationRun)
+            AnimateSectionIn(incoming);
 
         if (index < _buttons.Count)
             _buttons[index].IsChecked = true;
 
         _active = index;
+    }
+
+    private static bool IsAutomationRun => Array.Exists(Environment.GetCommandLineArgs(),
+        a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
+             a.Equals("--perftest", StringComparison.OrdinalIgnoreCase));
+
+    private static void AnimateSectionIn(UserControl view)
+    {
+        var duration = TimeSpan.FromMilliseconds(160);
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+
+        view.BeginAnimation(OpacityProperty, null);
+        view.Opacity = 0;
+
+        var translate = new TranslateTransform(8, 0);
+        view.RenderTransform = translate;
+
+        view.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(8, 0, duration) { EasingFunction = ease });
+    }
+
+    /// <summary>主页导航离开设置或关闭窗口时由 MainWindow 调用。</summary>
+    public bool ConfirmSaveBeforeLeave()
+    {
+        if (_views.TryGetValue(0, out var view) &&
+            view is SettingsView settings &&
+            settings.IsDirty)
+        {
+            return settings.ConfirmLeaveUnsaved(Window.GetWindow(this));
+        }
+
+        return true;
     }
 
     public void SelectSectionForTest(string key)

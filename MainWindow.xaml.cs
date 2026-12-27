@@ -21,11 +21,14 @@ public partial class MainWindow : Window
     private static readonly (string Title, string Subtitle)[] NavItems =
     {
         ("概览", "检查更新并启动客户端"),
-        ("功能", "最近玩过 / Robux 充值 / 快捷入口"),
+        ("功能", "最近玩过 / 充值 / 快捷启动"),
         ("账号", "记录并验证 Roblox 账号（仅存本机）"),
         ("好友", "局域网好友 / 群聊 / 在线状态"),
         ("设置", "通用 / 接管 / 引擎 / 内容 / 美化 / 日志")
     };
+
+    // Segoe MDL2 Assets glyphs for the sidebar
+    private static readonly string[] NavGlyphs = { "\uE80F", "\uE734", "\uE77B", "\uE716", "\uE713" };
 
     private readonly Dictionary<int, UserControl> _views = new();
     private readonly List<RadioButton> _navButtons = new();
@@ -35,6 +38,9 @@ public partial class MainWindow : Window
 
     private HudWindow? _hud;
     private HwndSource? _hotkeySource;
+    private bool _autoUpdatePrompted;
+    private DateTime _lastAutoUpdateCheckUtc = DateTime.MinValue;
+    private const string UpdateTargetExe = @"D:\DSH\RxNeL\bin\Release\net8.0-windows\RxNeL.exe";
     private const int HotkeyShowMain = 0x9001;
     private const int HotkeyToggleHud = 0x9002;
 
@@ -48,6 +54,10 @@ public partial class MainWindow : Window
         SidebarVersion.Text = $"{AppInfo.VersionLabel}   ·   rx core";
 
         BuildNav();
+
+        GlobalMultiCheck.IsChecked = AppSettings.Current.MultiInstance;
+        GlobalMultiCheck.Checked += (_, _) => SaveGlobalMultiInstance(true);
+        GlobalMultiCheck.Unchecked += (_, _) => SaveGlobalMultiInstance(false);
 
         ChannelBox.ItemsSource = new[] { "production", "ztrprod", "zfeatured", "zintegration", "zlive" };
         ChannelBox.SelectedItem = AppSettings.Current.Channel;
@@ -77,8 +87,21 @@ public partial class MainWindow : Window
 
         Loaded += OnLoaded;
         SourceInitialized += OnSourceInitialized;
-        Closing += (_, _) =>
+        SizeChanged += (_, _) => ApplyWindowCorners();
+        StateChanged += (_, _) => ApplyWindowCorners();
+
+        // 最近玩过：启动后自动周期刷新；窗口被唤起时也顺带刷一次（有节流）
+        RecentGames.StartAutoRefresh();
+        Activated += (_, _) => _ = RecentGames.RefreshIfStaleAsync();
+
+        Closing += (_, closingArgs) =>
         {
+            if (SettingsHub is { } settingsHub && !settingsHub.ConfirmSaveBeforeLeave())
+            {
+                closingArgs.Cancel = true;
+                return;
+            }
+
             SingleInstance.MessageReceived -= OnIpcMessage;
             ThemeManager.Changed -= RefreshThemeChrome;
 
@@ -97,6 +120,8 @@ public partial class MainWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
+        ApplyWindowCorners();
+
         if (!AppSettings.Current.EnableHotkeys) return;
 
         _hotkeySource = (HwndSource)PresentationSource.FromVisual(this)!;
@@ -105,6 +130,16 @@ public partial class MainWindow : Window
         // Ctrl+Alt+R 唤起启动器，Ctrl+Alt+H 切换 HUD
         NativeMethods.RegisterHotKey(_hotkeySource.Handle, HotkeyShowMain, 0x0002 | 0x0001, 0x52);
         NativeMethods.RegisterHotKey(_hotkeySource.Handle, HotkeyToggleHud, 0x0002 | 0x0001, 0x48);
+    }
+
+    private void ApplyWindowCorners()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+
+        if (hwnd == IntPtr.Zero) return;
+
+        WindowCorners.Apply(hwnd, (int)ActualWidth, (int)ActualHeight,
+            WindowState == WindowState.Maximized);
     }
 
     private IntPtr HotkeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -185,7 +220,9 @@ public partial class MainWindow : Window
             var button = new RadioButton
             {
                 Content = NavItems[i].Title,
-                Style = (Style)FindResource("NavButton"),
+                Tag = NavGlyphs[i % NavGlyphs.Length],
+                Style = (Style)FindResource("SideNavButton"),
+                ToolTip = NavItems[i].Subtitle,
                 GroupName = "nav"
             };
 
@@ -293,9 +330,27 @@ public partial class MainWindow : Window
     {
         if (index < 0 || index >= NavItems.Length) return;
 
+        if (_activePage == 4 && index != 4 &&
+            SettingsHub is { } hub &&
+            !hub.ConfirmSaveBeforeLeave())
+        {
+            if (_activePage < _navButtons.Count)
+                _navButtons[_activePage].IsChecked = true;
+            return;
+        }
+
         var watch = System.Diagnostics.Stopwatch.StartNew();
 
-        PageHost.Content = EnsureView(index);
+        var nextView = EnsureView(index);
+
+        if (!ReferenceEquals(PageHost.Content, nextView))
+        {
+            PageHost.Content = nextView;
+
+            if (!IsAutomationRun)
+                AnimatePageIn(nextView);
+        }
+
         PageTitle.Text = NavItems[index].Title;
         PageSubtitle.Text = NavItems[index].Subtitle;
 
@@ -305,6 +360,58 @@ public partial class MainWindow : Window
         _activePage = index;
 
         Logger.Info($"[切页] {NavItems[index].Title}: {watch.ElapsedMilliseconds} ms");
+    }
+
+    private static bool IsAutomationRun => Array.Exists(Environment.GetCommandLineArgs(),
+        a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
+             a.Equals("--perftest", StringComparison.OrdinalIgnoreCase));
+
+    private static void AnimatePageIn(UserControl view)
+    {
+        var duration = TimeSpan.FromMilliseconds(190);
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+
+        view.BeginAnimation(OpacityProperty, null);
+        view.Opacity = 0;
+
+        var translate = new TranslateTransform(0, 10);
+        view.RenderTransform = translate;
+
+        view.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
+    }
+
+    private void SaveGlobalMultiInstance(bool value)
+    {
+        if (AppSettings.Current.MultiInstance == value) return;
+
+        AppSettings.Current.MultiInstance = value;
+        AppSettings.Current.Save();
+
+        Runtime.Status(value ? "多开已开启" : "多开已关闭");
+    }
+
+    private async void GlobalLaunchButton_Click(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+
+        button.IsEnabled = false;
+
+        try
+        {
+            await LaunchFlow.RunAsync(this, LaunchHandler.CreateAppTarget(AppSettings.Current));
+        }
+        catch (Exception ex)
+        {
+            Runtime.Status($"启动失败：{ex.Message}");
+            AppDialog.Error(this, "启动失败", ex.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
     }
 
     // ─────────────────────────── 生命周期 ───────────────────────────
@@ -320,10 +427,72 @@ public partial class MainWindow : Window
 
         ApplyHudSetting();
         ApplyBackdrop();
+        ApplyWindowCorners();
+
+        if (!Array.Exists(Environment.GetCommandLineArgs(),
+                a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
+                     a.Equals("--perftest", StringComparison.OrdinalIgnoreCase)))
+            _ = CheckForUpdatesAfterStartupAsync();
 
 
         if (!string.IsNullOrWhiteSpace(_initialUri))
             await LaunchUriAsync(_initialUri!);
+    }
+
+    private async Task CheckForUpdatesAfterStartupAsync()
+    {
+        if (!AppSettings.Current.AutoCheckAppUpdate) return;
+
+        await Task.Delay(2000);
+
+        await CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        if (_autoUpdatePrompted) return;
+        if ((DateTime.UtcNow - _lastAutoUpdateCheckUtc).TotalMinutes < 5) return;
+
+        _lastAutoUpdateCheckUtc = DateTime.UtcNow;
+
+        try
+        {
+            var info = await UpdateChecker.CheckAsync(AppSettings.Current);
+
+            if (!UpdateChecker.IsNewer(info.Version, UpdateChecker.LocalVersion))
+                return;
+
+            await Dispatcher.InvokeAsync(() => ShowUpdatePrompt(info));
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"自动检查更新失败：{ex.Message}");
+        }
+    }
+
+    private async void ShowUpdatePrompt(UpdateInfo info)
+    {
+        if (_autoUpdatePrompted) return;
+        _autoUpdatePrompted = true;
+
+        var confirmed = AppDialog.Confirm(this, "发现新版本",
+            $"当前版本 v{UpdateChecker.LocalVersion}，新版本 v{info.Version} 可用。现在下载并更新吗？");
+
+        if (!confirmed) return;
+
+        Runtime.Status("正在下载启动器更新…");
+
+        try
+        {
+            var path = await UpdateChecker.DownloadAsync(info);
+            UpdateChecker.ApplyAndRestart(path, UpdateTargetExe);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            Runtime.Status($"更新失败：{ex.Message}");
+            AppDialog.Error(this, "更新失败", ex.Message);
+        }
     }
 
     private void OnIpcMessage(string message)
@@ -386,9 +555,11 @@ public partial class MainWindow : Window
             BackdropLayer.Visibility = Visibility.Collapsed;
             BackdropImage.Source = null;
 
-            foreach (var key in new[] { "WindowBrush", "SidebarBrush", "SurfaceBrush", "SurfaceAltBrush", "TextBrush", "MutedBrush" })
+            foreach (var key in new[] { "WindowBrush", "SidebarBrush", "SurfaceBrush", "SurfaceAltBrush", "BorderBrush",
+                                        "TextBrush", "MutedBrush", "AccentSoftBrush" })
                 Resources.Remove(key);
 
+            LoadingOverlay.SetResourceReference(Border.BackgroundProperty, "WindowBrush");
             return;
         }
 
@@ -416,8 +587,13 @@ public partial class MainWindow : Window
             Resources["SidebarBrush"] = new SolidColorBrush(Color.FromArgb(0xB4, 0x0A, 0x10, 0x12));
             Resources["SurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xD2, 0x0C, 0x12, 0x14));
             Resources["SurfaceAltBrush"] = new SolidColorBrush(Color.FromArgb(0xC8, 0x11, 0x1A, 0x1C));
+            Resources["BorderBrush"] = new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
+            Resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(0x3A, 0x3B, 0xE3, 0xA5));
             Resources["TextBrush"] = new SolidColorBrush(Color.FromRgb(0xE9, 0xF6, 0xF1));
             Resources["MutedBrush"] = new SolidColorBrush(Color.FromRgb(0xA6, 0xC1, 0xB8));
+
+            // 启动遮罩保持不透明，否则背景图下会透出后面的页面
+            LoadingOverlay.Background = new SolidColorBrush(Color.FromRgb(0x07, 0x0C, 0x10));
         }
         catch (Exception ex)
         {
@@ -428,7 +604,7 @@ public partial class MainWindow : Window
 
     private void RefreshThemeChrome()
     {
-        ThemeButton.Content = ThemeManager.IsDark ? "☀  浅色" : "☾  深色";
+        ThemeButton.Content = ThemeManager.IsDark ? "浅色" : "深色";
         ApplyBackdrop();
     }
 

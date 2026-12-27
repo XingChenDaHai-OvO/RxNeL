@@ -22,21 +22,21 @@
             </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
-                <Button Content="重新验证用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Verify_Click" />
-                <Button Content="删除" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Delete_Click" />
-                <Button Content="复制用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Copy_Click" />
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,12">
+            <WrapPanel Orientation="Horizontal">
+                <Button Content="重新验证用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Verify_Click" />
+                <Button Content="删除" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Delete_Click" />
+                <Button Content="复制用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Copy_Click" />
                 <Button x:Name="TogglePasswordButton" Content="显示密码" Style="{StaticResource GhostButton}"
-                        Margin="0,0,8,0" Click="TogglePassword_Click" />
-                <Button Content="复制密码" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="CopyPassword_Click" />
-                <Button Content="打开数据目录" Style="{StaticResource GhostButton}" Click="OpenDir_Click" />
+                        Margin="0,0,8,4" Click="TogglePassword_Click" />
+                <Button Content="复制密码" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="CopyPassword_Click" />
+                <Button Content="打开数据目录" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="OpenDir_Click" />
                 <TextBlock x:Name="SelectedPasswordText" FontFamily="Consolas" FontSize="12"
-                           VerticalAlignment="Center" Margin="6,0,12,0"
+                           VerticalAlignment="Center" Margin="6,0,12,4"
                            Foreground="{DynamicResource TextBrush}" Text="密码：—" />
 
-                <TextBlock x:Name="ListStatus" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-            </StackPanel>
+                <TextBlock x:Name="ListStatus" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,0,4" />
+            </WrapPanel>
         </Border>
 
         <Border x:Name="AvatarCard" DockPanel.Dock="Right" Style="{StaticResource Card}"
@@ -57,8 +57,9 @@
                 <TextBlock DockPanel.Dock="Top" Text="已记录账号" Style="{StaticResource Section}" Margin="0,0,0,8" />
 
                 <ListView x:Name="AccountList" Background="Transparent" BorderThickness="0"
-                          Foreground="{DynamicResource TextBrush}"
-                          SelectionChanged="AccountList_SelectionChanged">
+                           Foreground="{DynamicResource TextBrush}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                           SelectionChanged="AccountList_SelectionChanged">
                     <ListView.View>
                         <GridView>
                             <GridViewColumn Header="用户名" Width="128" DisplayMemberBinding="{Binding Username}" />

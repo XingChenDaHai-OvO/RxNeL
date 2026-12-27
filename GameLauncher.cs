@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace RxNeL;
 
@@ -8,6 +9,30 @@ namespace RxNeL;
 public static class GameLauncher
 {
     public static string DeepLink(long placeId) => $"roblox://experiences/start?placeId={placeId}";
+
+    /// <summary>接受数字 placeId、游戏页面链接或 roblox:// 深度链接。</summary>
+    public static bool TryParsePlaceId(string? input, out long placeId)
+    {
+        placeId = 0;
+
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        var text = input.Trim();
+
+        if (long.TryParse(text, out var direct) && direct > 0)
+        {
+            placeId = direct;
+            return true;
+        }
+
+        var match = Regex.Match(text,
+            @"(?:/games/|/place/|placeId=|placeid=|/places/)(\d{1,20})",
+            RegexOptions.IgnoreCase);
+
+        return match.Success
+               && long.TryParse(match.Groups[1].Value, out placeId)
+               && placeId > 0;
+    }
 
     public static bool TryLaunch(long placeId, out string message)
     {

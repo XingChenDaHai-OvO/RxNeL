@@ -3,115 +3,130 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Rx | NeL"
-        Width="1100" Height="780"
+        Width="1120" Height="790"
         MinWidth="980" MinHeight="700"
         WindowStyle="None"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
         Background="{DynamicResource WindowBrush}">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" />
     </shell:WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            CornerRadius="12" Background="{DynamicResource WindowBrush}">
         <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="218" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="64" />
+                <RowDefinition Height="68" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
             <!-- 自定义背景（设置 → 外观 选图后显示） -->
-            <Grid x:Name="BackdropLayer" Grid.ColumnSpan="2" Visibility="Collapsed">
+            <Grid x:Name="BackdropLayer" Grid.RowSpan="4" Visibility="Collapsed">
                 <Image x:Name="BackdropImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                 <Border x:Name="BackdropDim" Background="#000000" Opacity="0.45" />
             </Grid>
 
-            <!-- 侧边栏 -->
-            <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,20,12,16">
-                        <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentBrush}">
-                            <TextBlock Text="Rx" FontSize="15" FontWeight="Bold"
+            <!-- 顶部导航栏 -->
+            <Border Grid.Row="0" Background="{DynamicResource SidebarBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+                <Grid Margin="20,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource AccentGradientBrush}">
+                            <TextBlock Text="Rx" FontSize="14" FontWeight="Bold"
                                        Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <StackPanel Margin="10,1,0,0">
-                            <TextBlock Text="Rx | NeL" FontSize="14" FontWeight="SemiBold"
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Rx | NeL" FontSize="15" FontWeight="Bold"
                                        Foreground="{DynamicResource TextBrush}" />
-                            <TextBlock Text="Roblox 启动器" FontSize="10"
+                            <TextBlock Text="Roblox 启动器" FontSize="9.5"
                                        Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0" />
                         </StackPanel>
                     </StackPanel>
 
-                    <TextBlock DockPanel.Dock="Bottom" x:Name="SidebarVersion"
-                               Margin="20,0,0,14" FontSize="10" FontFamily="Consolas"
-                               Foreground="{DynamicResource MutedBrush}" />
+                    <StackPanel x:Name="NavPanel" Grid.Column="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="26,0,0,0" />
 
-                    <StackPanel x:Name="NavPanel" Margin="0,4,0,0" />
-                </DockPanel>
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8,0,0">
+                        <Button x:Name="MinButton" Content="—" Style="{StaticResource WindowButton}" Click="MinButton_Click" />
+                        <Button x:Name="MaxButton" Content="▢" Style="{StaticResource WindowButton}" Click="MaxButton_Click" />
+                        <Button x:Name="CloseButton" Content="✕" Style="{StaticResource CloseButton}" Click="CloseButton_Click" />
+                    </StackPanel>
+                </Grid>
             </Border>
 
-            <!-- 主区域 -->
-            <DockPanel Grid.Column="1">
+            <!-- 页面标题与全局工具栏 -->
+            <Grid Grid.Row="1" Background="Transparent" Margin="24,0,24,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-                <Grid DockPanel.Dock="Top" Height="78" Background="Transparent"
-                      MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="PageTitle" Style="{StaticResource H1}" />
+                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Subtitle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ComboBox x:Name="ChannelBox" Style="{StaticResource InputCombo}"
+                              Width="136" Height="32" Margin="0,0,8,0" />
+                    <Button x:Name="UpdateButton" Content="客户端更新" Style="{StaticResource GhostButton}"
+                            Height="32" Margin="0,0,8,0" Click="UpdateButton_Click" />
+                    <Button x:Name="ThemeButton" Content="浅色" Style="{StaticResource GhostButton}"
+                            Height="32" Click="ThemeButton_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 页面内容 -->
+            <ContentControl x:Name="PageHost" Grid.Row="2" Margin="24,0,24,12" />
+
+            <!-- 底部固定栏：左下角启动与多开 -->
+            <Border Grid.Row="3" Background="{DynamicResource SidebarBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,10">
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="24,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="PageTitle" Style="{StaticResource H1}" />
-                        <TextBlock x:Name="PageSubtitle" Style="{StaticResource Subtitle}" />
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="GlobalLaunchButton" Content="启动 Roblox" Style="{StaticResource HeroButton}"
+                                Width="190" Height="52" FontSize="17" Padding="18,0" Click="GlobalLaunchButton_Click" />
+                        <CheckBox x:Name="GlobalMultiCheck" Content="多开模式" Style="{StaticResource BigCheck}"
+                                  VerticalAlignment="Center" Margin="18,0,0,0" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ComboBox x:Name="ChannelBox" Style="{StaticResource InputCombo}"
-                                  Width="132" Height="30" Margin="0,0,8,0" />
-                        <Button x:Name="UpdateButton" Content="检查更新" Style="{StaticResource GhostButton}"
-                                Height="30" Margin="0,0,8,0" Click="UpdateButton_Click" />
-                        <Button x:Name="ThemeButton" Content="浅色" Style="{StaticResource GhostButton}"
-                                Height="30" Margin="0,0,10,0" Click="ThemeButton_Click" />
-                    </StackPanel>
+                    <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="11"
+                               VerticalAlignment="Center" Margin="22,0,16,0"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}" />
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8,8,0">
-                        <Button x:Name="MinButton" Content="—" Style="{StaticResource WindowButton}" Click="MinButton_Click" />
-                        <Button x:Name="MaxButton" Content="▢" Style="{StaticResource WindowButton}" Click="MaxButton_Click" />
-                        <Button x:Name="CloseButton" Content="✕" Style="{StaticResource WindowButton}" Click="CloseButton_Click" />
-                    </StackPanel>
-                </Grid>
-
-                <Border DockPanel.Dock="Bottom" Background="{DynamicResource SidebarBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,6">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Text="Rx | NeL" FontSize="11" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,0" />
-
-                        <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="11"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource TextBrush}" />
-
-                        <ProgressBar x:Name="StatusProgress" Grid.Column="2" Width="200" Height="4"
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="SidebarVersion" FontSize="10" FontFamily="Consolas"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ProgressBar x:Name="StatusProgress" Width="160" Height="4"
                                      Minimum="0" Maximum="100" Visibility="Collapsed"
                                      Foreground="{DynamicResource AccentBrush}"
                                      Background="{DynamicResource SurfaceAltBrush}" BorderThickness="0" />
-                    </Grid>
-                </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-                <ContentControl x:Name="PageHost" Margin="22,0,22,14" />
-            </DockPanel>
             <!-- 启动遮罩：和主窗口同一个窗口，省掉第二个窗口 1 秒的初始化 -->
-            <Border x:Name="LoadingOverlay" Grid.Column="0" Grid.ColumnSpan="2"
+            <Border x:Name="LoadingOverlay" Grid.RowSpan="4"
                     Background="{DynamicResource WindowBrush}"
                     Visibility="Collapsed">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -124,7 +139,7 @@
                                 <RotateTransform x:Name="LoadingArc" CenterX="48" CenterY="48" />
                             </Path.RenderTransform>
                         </Path>
-                        <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentBrush}"
+                        <Border Width="52" Height="52" CornerRadius="15" Background="{DynamicResource AccentGradientBrush}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="Rx" FontSize="16" FontWeight="Bold"
                                        Foreground="{DynamicResource AccentTextBrush}"
@@ -144,6 +159,5 @@
                 </StackPanel>
             </Border>
         </Grid>
-
     </Border>
 </Window>
