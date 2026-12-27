@@ -20,7 +20,7 @@ public partial class MainWindow : Window
 
     private static readonly (string Title, string Subtitle)[] NavItems =
     {
-        ("概览", "检查更新并启动客户端"),
+        ("概览", "Roblox 客户端状态"),
         ("功能", "最近玩过 / 充值 / 快捷启动"),
         ("账号", "记录并验证 Roblox 账号（仅存本机）"),
         ("好友", "局域网好友 / 群聊 / 在线状态"),
@@ -411,6 +411,9 @@ public partial class MainWindow : Window
         finally
         {
             button.IsEnabled = true;
+
+            if (PageView(0) is LaunchView launchView)
+                launchView.RefreshState();
         }
     }
 
