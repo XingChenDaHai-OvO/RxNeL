@@ -95,35 +95,6 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="好友与后端" Style="{StaticResource Section}" />
-                        <CheckBox x:Name="LanFriendsCheck" Style="{StaticResource InputCheck}"
-                                  Content="启用局域网好友（监听 UDP 27100 / TCP）" />
-
-                        <Grid Margin="0,10,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="190" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Supabase 项目 URL" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                            <TextBox x:Name="SupabaseUrlBox" Grid.Column="1" Style="{StaticResource InputBox}"
-                                     HorizontalAlignment="Stretch" ToolTip="https://xxxx.supabase.co" />
-                        </Grid>
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="190" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="anon key" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                            <PasswordBox x:Name="SupabaseKeyBox" Grid.Column="1" Style="{StaticResource InputPassword}"
-                                         HorizontalAlignment="Stretch" />
-                        </Grid>
-                        <TextBlock x:Name="BackendStatus" Style="{StaticResource Muted}" Margin="0,2,0,0"
-                                   Text="留空则只用本机档案；云好友需要填写" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
-                    <StackPanel>
                         <TextBlock Text="网络代理" Style="{StaticResource Section}" />
                         <Grid>
                             <Grid.ColumnDefinitions>

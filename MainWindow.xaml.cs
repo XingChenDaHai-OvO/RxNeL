@@ -23,12 +23,11 @@ public partial class MainWindow : Window
         ("概览", "Roblox 客户端状态"),
         ("功能", "最近玩过 / 充值 / 快捷启动"),
         ("账号", "记录并验证 Roblox 账号（仅存本机）"),
-        ("好友", "局域网好友 / 群聊 / 在线状态"),
         ("设置", "通用 / 接管 / 引擎 / 内容 / 美化 / 日志")
     };
 
     // Segoe MDL2 Assets glyphs for the sidebar
-    private static readonly string[] NavGlyphs = { "\uE80F", "\uE734", "\uE77B", "\uE716", "\uE713" };
+    private static readonly string[] NavGlyphs = { "\uE80F", "\uE734", "\uE77B", "\uE713" };
 
     private readonly Dictionary<int, UserControl> _views = new();
     private readonly List<RadioButton> _navButtons = new();
@@ -202,7 +201,6 @@ public partial class MainWindow : Window
             0 => new LaunchView(),
             1 => new FeaturesView(),
             2 => new AccountsView(),
-            3 => new FriendsView(),
             _ => new SettingsHubView()
         };
 
@@ -319,7 +317,7 @@ public partial class MainWindow : Window
     public UserControl? PageView(int index) => _views.TryGetValue(index, out var view) ? view : null;
 
     public SettingsHubView? SettingsHub =>
-        _views.Count > 4 ? _views[4] as SettingsHubView : null;
+        _views.Count > 3 ? _views[3] as SettingsHubView : null;
 
     public string PageNameAt(int index) => index >= 0 && index < NavItems.Length ? NavItems[index].Title : "?";
 
@@ -327,7 +325,7 @@ public partial class MainWindow : Window
     {
         if (index < 0 || index >= NavItems.Length) return;
 
-        if (_activePage == 4 && index != 4 &&
+        if (_activePage == 3 && index != 3 &&
             SettingsHub is { } hub &&
             !hub.ConfirmSaveBeforeLeave())
         {

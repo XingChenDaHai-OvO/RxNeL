@@ -48,13 +48,10 @@ public partial class SettingsView : UserControl
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
-        LanFriendsCheck.IsChecked = settings.LanFriends;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
         HudCheck.IsChecked = settings.ShowHud;
         HotkeyCheck.IsChecked = settings.EnableHotkeys;
         ProxyBox.Text = settings.ProxyUrl;
-        SupabaseUrlBox.Text = settings.SupabaseUrl;
-        SupabaseKeyBox.Password = settings.SupabaseAnonKey;
         RobloxLocaleBox.Text = settings.RobloxLocale;
         GameLocaleBox.Text = settings.GameLocale;
         DiscordIdBox.Text = settings.DiscordClientId;
@@ -74,7 +71,7 @@ public partial class SettingsView : UserControl
         foreach (var box in new[]
                  {
                      FastFlagCheck, RpcCheck, ModsCheck, AutoUpdateCheck, MinimizeCheck, AppUpdateCheck,
-                     LegacyArgsCheck, LanFriendsCheck, CleanLaunchCheck, HudCheck, HotkeyCheck
+                     LegacyArgsCheck, CleanLaunchCheck, HudCheck, HotkeyCheck
                  })
         {
             box.Checked += OnSettingChanged;
@@ -83,14 +80,13 @@ public partial class SettingsView : UserControl
 
         foreach (var box in new[]
                  {
-                     ProxyBox, SupabaseUrlBox, RobloxLocaleBox, GameLocaleBox, DiscordIdBox, TemplateBox,
+                     ProxyBox, RobloxLocaleBox, GameLocaleBox, DiscordIdBox, TemplateBox,
                      UpdateRepoBox, UpdateManifestBox
                  })
         {
             box.TextChanged += OnSettingChanged;
         }
 
-        SupabaseKeyBox.PasswordChanged += OnSettingChanged;
     }
 
     private void OnSettingChanged(object sender, RoutedEventArgs e)
@@ -120,12 +116,9 @@ public partial class SettingsView : UserControl
             (MinimizeCheck.IsChecked == true).ToString(),
             (AppUpdateCheck.IsChecked == true).ToString(),
             (LegacyArgsCheck.IsChecked == true).ToString(),
-            (LanFriendsCheck.IsChecked == true).ToString(),
             (CleanLaunchCheck.IsChecked == true).ToString(),
             (HudCheck.IsChecked == true).ToString(),
             (HotkeyCheck.IsChecked == true).ToString(),
-            SupabaseUrlBox.Text.Trim().TrimEnd('/'),
-            SupabaseKeyBox.Password.Trim(),
             ProxyBox.Text.Trim(),
             string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim(),
             string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim(),
@@ -163,12 +156,9 @@ public partial class SettingsView : UserControl
         settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
-        settings.LanFriends = LanFriendsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
         settings.ShowHud = HudCheck.IsChecked == true;
         settings.EnableHotkeys = HotkeyCheck.IsChecked == true;
-        settings.SupabaseUrl = SupabaseUrlBox.Text.Trim().TrimEnd('/');
-        settings.SupabaseAnonKey = SupabaseKeyBox.Password.Trim();
         settings.ProxyUrl = ProxyBox.Text.Trim();
         settings.RobloxLocale = string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim();
         settings.GameLocale = string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim();
@@ -187,10 +177,6 @@ public partial class SettingsView : UserControl
         _savedSnapshot = CaptureSnapshot();
         SetDirtyState(false);
         SaveStateText.Text = $"已保存 {DateTime.Now:HH:mm:ss}";
-
-        BackendStatus.Text = Backend.SupabaseClient.Configured
-            ? "已配置：好友与启动器 ID 可用"
-            : "未配置：只能用本机档案";
 
         Runtime.Status("设置已保存");
     }

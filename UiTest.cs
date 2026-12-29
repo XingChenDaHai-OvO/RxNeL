@@ -47,7 +47,7 @@ public static class UiTest
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {
             ThemeManager.SetMode(mode);
-            window.SelectPage(4);
+            window.SelectPage(3);
             window.UpdateLayout();
             Pump();
 
