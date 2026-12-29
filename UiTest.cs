@@ -88,6 +88,21 @@ public static class UiTest
             }
         }
 
+        // 右下角更新提醒
+        foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
+        {
+            ThemeManager.SetMode(mode);
+            window.SelectPage(0);
+            window.ShowUpdateToastForTest();
+            window.UpdateLayout();
+            Pump();
+
+            Capture(window, Path.Combine(outputDir,
+                $"toast-{(mode == ThemeMode.Dark ? "dark" : "light")}.png"));
+
+            window.HideUpdateToastForTest();
+        }
+
         // 主题化对话框
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {

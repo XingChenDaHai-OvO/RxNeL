@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private HudWindow? _hud;
     private HwndSource? _hotkeySource;
     private bool _autoUpdatePrompted;
+    private UpdateInfo? _pendingUpdate;
     private DateTime _lastAutoUpdateCheckUtc = DateTime.MinValue;
     private const string UpdateTargetExe = @"D:\DSH\RxNeL\bin\Release\net8.0-windows\RxNeL.exe";
     private const int HotkeyShowMain = 0x9001;
@@ -447,28 +448,124 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ShowUpdatePrompt(UpdateInfo info)
+    private void ShowUpdatePrompt(UpdateInfo info)
     {
         if (_autoUpdatePrompted) return;
         _autoUpdatePrompted = true;
 
-        var confirmed = AppDialog.Confirm(this, "发现新版本",
-            $"当前版本 v{UpdateChecker.LocalVersion}，新版本 v{info.Version} 可用。现在下载并更新吗？");
+        _pendingUpdate = info;
+        UpdateToastTitle.Text = $"发现新版本 v{info.Version}";
+        UpdateToastMessage.Text = $"当前版本 v{UpdateChecker.LocalVersion}，新版本已就绪";
+        UpdateToastNow.Content = "立即更新";
+        UpdateToastNow.IsEnabled = true;
+        ShowUpdateToast();
+    }
 
-        if (!confirmed) return;
+    private void ShowUpdateToast()
+    {
+        UpdateToast.Visibility = Visibility.Visible;
 
+        if (IsAutomationRun)
+        {
+            UpdateToast.Opacity = 1;
+            UpdateToast.RenderTransform = Transform.Identity;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(260);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var scale = new ScaleTransform(0.96, 0.96);
+        var translate = new TranslateTransform(36, 18);
+        var group = new TransformGroup();
+        group.Children.Add(scale);
+        group.Children.Add(translate);
+
+        UpdateToast.BeginAnimation(OpacityProperty, null);
+        UpdateToast.Opacity = 0;
+        UpdateToast.RenderTransformOrigin = new Point(1, 1);
+        UpdateToast.RenderTransform = group;
+
+        UpdateToast.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(36, 0, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(18, 0, duration) { EasingFunction = ease });
+    }
+
+    public void ShowUpdateToastForTest()
+    {
+        UpdateToastTitle.Text = "发现新版本 v5.11.0";
+        UpdateToastMessage.Text = "当前版本 v5.10.0，新版本已就绪";
+        UpdateToastNow.Content = "立即更新";
+        UpdateToast.Visibility = Visibility.Visible;
+        UpdateToast.Opacity = 1;
+        UpdateToast.RenderTransform = Transform.Identity;
+    }
+
+    public void HideUpdateToastForTest() => UpdateToast.Visibility = Visibility.Collapsed;
+
+    private void HideUpdateToast(bool animate = true)
+    {
+        if (UpdateToast.Visibility != Visibility.Visible) return;
+
+        if (!animate || IsAutomationRun)
+        {
+            UpdateToast.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation(UpdateToast.Opacity, 0, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        fade.Completed += (_, _) =>
+        {
+            UpdateToast.BeginAnimation(OpacityProperty, null);
+            UpdateToast.Visibility = Visibility.Collapsed;
+        };
+
+        UpdateToast.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void UpdateToastClose_Click(object sender, RoutedEventArgs e) => HideUpdateToast();
+
+    private void UpdateToastLater_Click(object sender, RoutedEventArgs e)
+    {
+        HideUpdateToast();
+        Runtime.Status("稍后提醒更新");
+    }
+
+    private async void UpdateToastNow_Click(object sender, RoutedEventArgs e)
+    {
+        var info = _pendingUpdate;
+
+        if (info is null) return;
+
+        UpdateToastNow.IsEnabled = false;
+        UpdateToastNow.Content = "更新中…";
+        UpdateToastMessage.Text = "正在下载启动器更新…";
         Runtime.Status("正在下载启动器更新…");
 
         try
         {
             var path = await UpdateChecker.DownloadAsync(info);
+            HideUpdateToast(false);
             UpdateChecker.ApplyAndRestart(path, UpdateTargetExe);
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
+            Logger.Error("自动更新失败", ex);
+            UpdateToastNow.IsEnabled = true;
+            UpdateToastNow.Content = "重试";
+            UpdateToastTitle.Text = "更新失败";
+            UpdateToastMessage.Text = ex.Message;
             Runtime.Status($"更新失败：{ex.Message}");
-            AppDialog.Error(this, "更新失败", ex.Message);
         }
     }
 
