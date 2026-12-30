@@ -214,6 +214,40 @@ public partial class AccountsView : UserControl
     /// <summary>截图/回归用：等同于点一下「显示密码」。</summary>
     public void TogglePasswordForTest() => TogglePassword_Click(this, new RoutedEventArgs());
 
+    public void FocusPrimaryOrAdd()
+    {
+        AccountVault.Load();
+        AccountList.Items.Refresh();
+
+        var primary = AccountVault.Primary;
+
+        if (primary is null)
+        {
+            UsernameBox.Focus();
+            AddStatus.Text = "还没有账号记录，填写 Roblox 用户名和密码并保存；第一个账号会自动成为主账号";
+            return;
+        }
+
+        AccountList.SelectedItem = primary;
+        AccountList.ScrollIntoView(primary);
+        ListStatus.Text = $"当前主账号：{primary.Username}";
+    }
+
+    private void SetPrimary_Click(object sender, RoutedEventArgs e)
+    {
+        if (AccountList.SelectedItem is not AccountRecord record)
+        {
+            ListStatus.Text = "先选中一行";
+            return;
+        }
+
+        AccountVault.SetPrimary(record);
+        AccountList.Items.Refresh();
+        UpdateListStatus();
+        ListStatus.Text = $"已将 {record.Username} 设为主账号";
+        Runtime.Status(ListStatus.Text);
+    }
+
     private void CopyPassword_Click(object sender, RoutedEventArgs e)
     {
         if (AccountList.SelectedItem is not AccountRecord record)

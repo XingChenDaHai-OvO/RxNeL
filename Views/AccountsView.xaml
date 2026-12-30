@@ -24,6 +24,7 @@
 
         <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,12">
             <WrapPanel Orientation="Horizontal">
+                <Button Content="设为主账号" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="SetPrimary_Click" />
                 <Button Content="重新验证用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Verify_Click" />
                 <Button Content="删除" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Delete_Click" />
                 <Button Content="复制用户名" Style="{StaticResource GhostButton}" Margin="0,0,8,4" Click="Copy_Click" />
@@ -62,6 +63,7 @@
                            SelectionChanged="AccountList_SelectionChanged">
                     <ListView.View>
                         <GridView>
+                            <GridViewColumn Header="主账号" Width="70" DisplayMemberBinding="{Binding PrimaryText}" />
                             <GridViewColumn Header="用户名" Width="128" DisplayMemberBinding="{Binding Username}" />
                             <GridViewColumn Header="显示名" Width="118" DisplayMemberBinding="{Binding DisplayName}" />
                             <GridViewColumn Header="ID" Width="90" DisplayMemberBinding="{Binding UserIdText}" />

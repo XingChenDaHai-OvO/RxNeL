@@ -12,5 +12,42 @@
                         Height="64" FontSize="19" Click="LaunchButton_Click" />
             </StackPanel>
         </Border>
+
+        <Border x:Name="AccountDock" Width="310" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,4,8" Style="{StaticResource Card}" Padding="16,14" CornerRadius="18"
+                Cursor="Hand" MouseLeftButtonUp="AccountDock_MouseLeftButtonUp"
+                MouseEnter="AccountDock_MouseEnter" MouseLeave="AccountDock_MouseLeave">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="AccountAvatarHost" Width="60" Height="60" CornerRadius="16"
+                        Background="{DynamicResource AccentSoftBrush}" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock x:Name="AccountInitial" Text="+" FontSize="24" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image x:Name="AccountAvatarImage" Stretch="UniformToFill" Visibility="Collapsed" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="AccountCaption" Text="主账号" FontSize="10.5"
+                               Foreground="{DynamicResource MutedBrush}" />
+                    <TextBlock x:Name="AccountNameText" Text="添加主账号" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                               Margin="0,2,0,0" />
+                    <TextBlock x:Name="AccountStatusText" Text="还没有账号记录，点击注册或添加" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                               Margin="0,3,0,0" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="2" Text="›" FontSize="22"
+                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

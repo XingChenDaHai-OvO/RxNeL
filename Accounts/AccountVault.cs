@@ -18,6 +18,7 @@ public sealed class AccountRecord
     public string PasswordProtected { get; set; } = "";
 
     public string Status { get; set; } = "未验证";
+    public bool IsPrimary { get; set; }
     public string? Note { get; set; }
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;
 
@@ -29,6 +30,9 @@ public sealed class AccountRecord
 
     [JsonIgnore]
     public string UpdatedText => UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm");
+
+    [JsonIgnore]
+    public string PrimaryText => IsPrimary ? "主账号" : "";
 
     /// <summary>全局开关：是否把密码明文显示在列表里。</summary>
     [JsonIgnore]
@@ -72,6 +76,11 @@ public static class AccountVault
 
     public static ObservableCollection<AccountRecord> Accounts { get; } = new();
 
+    public static event Action? PrimaryChanged;
+
+    public static AccountRecord? Primary =>
+        Accounts.FirstOrDefault(a => a.IsPrimary) ?? Accounts.FirstOrDefault();
+
     public static string FilePath => Path.Combine(Paths.AppDir, "accounts.json");
 
     public static bool Loaded { get; private set; }
@@ -100,6 +109,9 @@ public static class AccountVault
 
                     Accounts.Add(record);
                 }
+
+                if (Accounts.Count > 0 && !Accounts.Any(a => a.IsPrimary))
+                    Accounts[0].IsPrimary = true;
             }
             catch (Exception ex)
             {
@@ -151,14 +163,39 @@ public static class AccountVault
         record.Status = status;
         record.UpdatedAt = DateTimeOffset.Now;
 
+        if (Accounts.Count == 1 || !Accounts.Any(a => a.IsPrimary))
+            record.IsPrimary = true;
+
         Save();
         return record;
     }
 
     public static void Remove(AccountRecord record)
     {
+        var wasPrimary = record.IsPrimary;
         Accounts.Remove(record);
+
+        if (Accounts.Count > 0 && (wasPrimary || !Accounts.Any(a => a.IsPrimary)))
+        {
+            foreach (var account in Accounts)
+                account.IsPrimary = false;
+
+            Accounts[0].IsPrimary = true;
+        }
+
         Save();
+        PrimaryChanged?.Invoke();
+    }
+
+    public static void SetPrimary(AccountRecord record)
+    {
+        if (!Accounts.Contains(record)) return;
+
+        foreach (var account in Accounts)
+            account.IsPrimary = ReferenceEquals(account, record);
+
+        Save();
+        PrimaryChanged?.Invoke();
     }
 
     public static string? GetPassword(AccountRecord record)
