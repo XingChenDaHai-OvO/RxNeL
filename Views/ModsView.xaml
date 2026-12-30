@@ -4,23 +4,90 @@
 
     <Border Style="{StaticResource Card}">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="模组文件" Style="{StaticResource Section}" Margin="0,0,0,10" />
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="模组文件" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,14"
+                           Text="把文件放入模组目录，按 Roblox 客户端目录结构覆盖原文件。" />
 
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-                <Button Content="打开模组目录" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Open_Click" />
-                <Button Content="刷新列表" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Refresh_Click" />
-                <Button Content="应用模组到客户端" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="Apply_Click" />
-                <Button Content="还原原始文件" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Restore_Click" />
-                <Button Content="清空模组目录" Style="{StaticResource GhostButton}" Click="Clear_Click" />
+                <WrapPanel Margin="0,0,0,12">
+                    <Button Content="打开模组目录" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="Open_Click" />
+                    <Button Content="刷新列表" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="Refresh_Click" />
+                    <Button Content="应用到客户端" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" Click="Apply_Click" />
+                    <Button Content="还原原始文件" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="Restore_Click" />
+                    <Button Content="清空模组目录" Style="{StaticResource GhostButton}" Margin="0,0,0,6" Click="Clear_Click" />
+                </WrapPanel>
+
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="190" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="模组目录" Style="{StaticResource Muted}" FontSize="11" />
+                        <TextBlock x:Name="ModsPathText" FontFamily="Consolas" FontSize="12"
+                                   Foreground="{DynamicResource TextBrush}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,3,16,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="当前状态" Style="{StaticResource Muted}" FontSize="11" />
+                        <TextBlock x:Name="CountText" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0" />
+                        <TextBlock x:Name="TargetText" Style="{StaticResource Muted}" FontSize="10.5"
+                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.5" Margin="0,0,0,12" />
             </StackPanel>
 
-            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" Margin="0,10,0,0"
-                       Text="目录结构与客户端版本目录一致（如 content\textures\xxx.png）。覆盖前原文件备份为 *.rbxlite.bak；客户端更新换目录后需重新应用" />
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" Margin="0,12,0,0" FontSize="11"
+                       Text="覆盖前原文件会备份为 *.rbxlite.bak；客户端更新换目录后需要重新应用。" />
 
-            <TextBox x:Name="ListBox" Style="{StaticResource InputBox}" IsReadOnly="True"
-                     AcceptsReturn="True" TextWrapping="NoWrap"
-                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                     FontFamily="Consolas" />
+            <Grid>
+                <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ModList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource SurfaceAltBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="9" Padding="12,9" Margin="0,0,4,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="5" Height="5" CornerRadius="3"
+                                                Background="{DynamicResource AccentBrush}"
+                                                VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding}" FontFamily="Consolas"
+                                                   FontSize="12" Foreground="{DynamicResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Border x:Name="EmptyHint" Visibility="Collapsed"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="24">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="还没有模组文件" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12" TextAlignment="Center"
+                                   Margin="0,10,0,0">
+                            <Run Text="1. 点击上方「打开模组目录」创建目录结构" /><LineBreak />
+                            <Run Text="2. 按客户端目录放入文件，例如 content\textures\xxx.png" /><LineBreak />
+                            <Run Text="3. 返回这里点击「应用到客户端」" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </DockPanel>
     </Border>
 </UserControl>

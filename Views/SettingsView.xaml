@@ -16,7 +16,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse x:Name="SaveStateDot" Width="7" Height="7" VerticalAlignment="Center"
                              Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" />
-                    <TextBlock x:Name="SaveStateText" Text="所有更改已保存" FontSize="11.5"
+                    <TextBlock x:Name="SaveStateText" Text="所有更改已保存" FontSize="12"
                                Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
 
@@ -33,13 +33,15 @@
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="外观" Style="{StaticResource Section}" />
+                        <TextBlock Text="外观" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="主题切换会立即生效，不需要点击保存" />
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="主题" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="主题" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <ComboBox x:Name="ThemeBox" Grid.Column="1" Style="{StaticResource InputCombo}"
                                       Width="190" Height="34" HorizontalAlignment="Left"
                                       SelectionChanged="ThemeBox_SelectionChanged" />
@@ -49,7 +51,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="启动" Style="{StaticResource Section}" />
+                        <TextBlock Text="启动" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="这些选项控制 Roblox 客户端的启动流程" />
                         <CheckBox x:Name="FastFlagCheck" Style="{StaticResource InputCheck}"
                                   Content="启用 FastFlags（启动时写入 ClientAppSettings.json）" />
                         <CheckBox x:Name="ModsCheck" Style="{StaticResource InputCheck}"
@@ -65,7 +69,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="排查" Style="{StaticResource Section}" />
+                        <TextBlock Text="排查" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="遇到启动异常、黑屏或网络问题时先在这里诊断" />
                         <CheckBox x:Name="LegacyArgsCheck" Style="{StaticResource InputCheck}"
                                   Content="兼容启动参数（排查延迟用）" />
                         <CheckBox x:Name="CleanLaunchCheck" Style="{StaticResource InputCheck}"
@@ -85,7 +91,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="窗口与热键" Style="{StaticResource Section}" />
+                        <TextBlock Text="窗口与热键" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="常驻小窗和全局快捷键设置" />
                         <CheckBox x:Name="HudCheck" Style="{StaticResource InputCheck}"
                                   Content="显示常驻小窗" />
                         <CheckBox x:Name="HotkeyCheck" Style="{StaticResource InputCheck}"
@@ -95,14 +103,16 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="网络代理" Style="{StaticResource Section}" />
+                        <TextBlock Text="网络代理" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="仅影响启动器和 Roblox 客户端的网络请求" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="HTTP 代理" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="HTTP 代理" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="ProxyBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      ToolTip="例如 http://127.0.0.1:7890；留空直连" />
                             <Button Grid.Column="2" Content="测试代理" Style="{StaticResource GhostButton}" Height="34"
@@ -115,7 +125,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="语言与 Discord" Style="{StaticResource Section}" />
+                        <TextBlock Text="语言与 Discord" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="客户端语言参数和 Discord 状态显示" />
 
                         <CheckBox x:Name="RpcCheck" Style="{StaticResource InputCheck}"
                                   Content="启用 Discord Rich Presence" />
@@ -125,7 +137,7 @@
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Roblox 界面语言 (--rloc)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="Roblox 界面语言 (--rloc)" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="RobloxLocaleBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      Width="180" HorizontalAlignment="Left" />
                         </Grid>
@@ -134,7 +146,7 @@
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="游戏内语言 (--gloc)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="游戏内语言 (--gloc)" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="GameLocaleBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      Width="180" HorizontalAlignment="Left" />
                         </Grid>
@@ -143,7 +155,7 @@
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Discord Application ID" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="Discord Application ID" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="DiscordIdBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      HorizontalAlignment="Stretch" />
                         </Grid>
@@ -152,7 +164,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="高级：命令行模板" Style="{StaticResource Section}" />
+                        <TextBlock Text="高级：命令行模板" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="自定义传给 Roblox 客户端的启动参数模板" />
                         <TextBox x:Name="TemplateBox" Style="{StaticResource InputBox}" Height="78"
                                  AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" FontFamily="Consolas" />
@@ -164,14 +178,16 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="程序更新" Style="{StaticResource Section}" />
+                        <TextBlock Text="程序更新" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="启动器自动检查更新，也可以在这里手动检查" />
                         <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Muted}" Margin="0,0,0,10" />
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="GitHub 仓库 (owner/repo)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="GitHub 仓库 (owner/repo)" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="UpdateRepoBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      HorizontalAlignment="Stretch" />
                         </Grid>
@@ -180,7 +196,7 @@
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="自定义清单 URL" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Text="自定义清单 URL" FontSize="12.5" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                             <TextBox x:Name="UpdateManifestBox" Grid.Column="1" Style="{StaticResource InputBox}"
                                      HorizontalAlignment="Stretch" />
                         </Grid>

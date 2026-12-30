@@ -22,7 +22,7 @@
     <Style x:Key="Section" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="Margin" Value="1,2,0,10" />
     </Style>
 
@@ -315,8 +315,8 @@
     <!-- 设置页二级导航 -->
     <Style x:Key="NavButton" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Height" Value="40" />
         <Setter Property="Margin" Value="2,2,2,2" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -527,8 +527,8 @@
 
     <Style x:Key="InputCheck" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Margin" Value="0,5" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,6" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>

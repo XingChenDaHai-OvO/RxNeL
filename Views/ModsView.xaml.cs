@@ -17,30 +17,17 @@ public partial class ModsView : UserControl
     private void Refresh()
     {
         var mods = ModManager.ListMods();
-        var lines = new System.Text.StringBuilder();
+        var version = Runtime.InstalledVersion ?? Deployment.GetNewestInstalledVersion();
 
-        lines.AppendLine($"模组目录：{Paths.ModsDir}");
-        lines.AppendLine();
+        ModsPathText.Text = Paths.ModsDir;
+        ModsPathText.ToolTip = Paths.ModsDir;
+        CountText.Text = mods.Count == 0 ? "未添加模组" : $"{mods.Count} 个文件";
+        TargetText.Text = version is null ? "未检测到客户端" : $"目标客户端：{version}";
+        TargetText.ToolTip = TargetText.Text;
 
-        if (mods.Count == 0)
-        {
-            lines.AppendLine("（空）点「打开模组目录」会建立 content\\textures、content\\sounds、content\\fonts 骨架并附说明文件");
-        }
-        else
-        {
-            lines.AppendLine($"共 {mods.Count} 个文件：");
-
-            foreach (var mod in mods)
-                lines.AppendLine("  " + mod);
-        }
-
-        if (Runtime.InstalledVersion is { } version)
-        {
-            lines.AppendLine();
-            lines.AppendLine($"目标客户端：{version}");
-        }
-
-        ListBox.Text = lines.ToString();
+        ModList.ItemsSource = mods;
+        ListScroll.Visibility = mods.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        EmptyHint.Visibility = mods.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Open_Click(object sender, RoutedEventArgs e)
@@ -85,6 +72,7 @@ public partial class ModsView : UserControl
     {
         if (!AppDialog.Confirm(Window.GetWindow(this), "清空模组目录",
                 "删除模组目录里的所有文件？已覆盖到客户端的文件请先点「还原原始文件」"))
+            return;
 
         try
         {

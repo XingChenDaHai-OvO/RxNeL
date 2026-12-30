@@ -656,13 +656,13 @@ public partial class MainWindow : Window
             BackdropDim.Background = Brushes.Black;
 
             Resources["WindowBrush"] = new SolidColorBrush(Color.FromArgb(0x2E, 0x07, 0x0B, 0x0C));
-            Resources["SidebarBrush"] = new SolidColorBrush(Color.FromArgb(0xB4, 0x0A, 0x10, 0x12));
-            Resources["SurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xD2, 0x0C, 0x12, 0x14));
-            Resources["SurfaceAltBrush"] = new SolidColorBrush(Color.FromArgb(0xC8, 0x11, 0x1A, 0x1C));
-            Resources["BorderBrush"] = new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
+            Resources["SidebarBrush"] = new SolidColorBrush(Color.FromArgb(0xC8, 0x0A, 0x10, 0x12));
+            Resources["SurfaceBrush"] = new SolidColorBrush(Color.FromArgb(0xE8, 0x0C, 0x12, 0x14));
+            Resources["SurfaceAltBrush"] = new SolidColorBrush(Color.FromArgb(0xDD, 0x11, 0x1A, 0x1C));
+            Resources["BorderBrush"] = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
             Resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(0x3A, 0x3B, 0xE3, 0xA5));
             Resources["TextBrush"] = new SolidColorBrush(Color.FromRgb(0xE9, 0xF6, 0xF1));
-            Resources["MutedBrush"] = new SolidColorBrush(Color.FromRgb(0xA6, 0xC1, 0xB8));
+            Resources["MutedBrush"] = new SolidColorBrush(Color.FromRgb(0xBE, 0xD6, 0xCE));
 
             // 启动遮罩保持不透明，否则背景图下会透出后面的页面
             LoadingOverlay.Background = new SolidColorBrush(Color.FromRgb(0x07, 0x0C, 0x10));
