@@ -103,6 +103,21 @@ public static class UiTest
             window.HideUpdateToastForTest();
         }
 
+        // 右下角好友变动提醒
+        foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
+        {
+            ThemeManager.SetMode(mode);
+            window.SelectPage(0);
+            window.ShowFriendToastForTest();
+            window.UpdateLayout();
+            Pump();
+
+            Capture(window, Path.Combine(outputDir,
+                $"toast-friend-{(mode == ThemeMode.Dark ? "dark" : "light")}.png"));
+
+            window.HideFriendToastForTest();
+        }
+
         // 主题化对话框
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {

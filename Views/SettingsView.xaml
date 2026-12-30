@@ -103,6 +103,34 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
+                        <TextBlock Text="好友提醒" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="定时检查主账号的 Roblox 好友列表，发现好友删除后在右下角提醒" />
+                        <CheckBox x:Name="FriendMonitorCheck" Style="{StaticResource InputCheck}"
+                                  Content="启用好友删除提醒（每 5 分钟检查一次）" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="FriendMonitorButton" Content="立即检查" Style="{StaticResource GhostButton}"
+                                    Height="30" FontSize="11" Padding="14,4" Click="CheckFriendMonitor_Click" />
+                            <Button Content="打开 Roblox 登录页" Style="{StaticResource GhostButton}"
+                                    Height="30" FontSize="11" Padding="14,4" Margin="8,0,0,0"
+                                    Click="OpenRobloxLogin_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="FriendMonitorStatus" Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                   FontSize="11"
+                                   Text="首次检查只建立好友基准；需要能访问 Roblox 好友接口，网络受限时可在下方配置代理" />
+
+                        <TextBlock Text="Roblox 登录 Cookie（.ROBLOSECURITY）" FontSize="12"
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,14,0,0" />
+                        <PasswordBox x:Name="FriendCookieBox" Style="{StaticResource InputPassword}"
+                                     Height="32" Margin="0,6,0,0"
+                                     ToolTip="在已登录 Roblox 的浏览器中按 F12，Application → Cookies → roblox.com，复制 .ROBLOSECURITY 的值" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="10.5" Margin="0,6,0,0"
+                                   Text="Roblox 好友接口现在需要登录态。若检查提示需要 Cookie，把浏览器里的 .ROBLOSECURITY 粘贴到上面；使用 DPAPI 加密，仅存本机。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
                         <TextBlock Text="网络代理" Style="{StaticResource Section}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
                                    Text="仅影响启动器和 Roblox 客户端的网络请求" />

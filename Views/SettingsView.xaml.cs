@@ -46,6 +46,8 @@ public partial class SettingsView : UserControl
         AutoUpdateCheck.IsChecked = settings.AutoUpdate;
         MinimizeCheck.IsChecked = settings.MinimizeOnLaunch;
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
+        FriendMonitorCheck.IsChecked = settings.EnableFriendMonitor;
+        FriendCookieBox.Password = FriendMonitor.LoadCookie() ?? string.Empty;
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
@@ -71,7 +73,7 @@ public partial class SettingsView : UserControl
         foreach (var box in new[]
                  {
                      FastFlagCheck, RpcCheck, ModsCheck, AutoUpdateCheck, MinimizeCheck, AppUpdateCheck,
-                     LegacyArgsCheck, CleanLaunchCheck, HudCheck, HotkeyCheck
+                     LegacyArgsCheck, CleanLaunchCheck, HudCheck, HotkeyCheck, FriendMonitorCheck
                  })
         {
             box.Checked += OnSettingChanged;
@@ -86,6 +88,8 @@ public partial class SettingsView : UserControl
         {
             box.TextChanged += OnSettingChanged;
         }
+
+        FriendCookieBox.PasswordChanged += OnSettingChanged;
 
     }
 
@@ -119,6 +123,8 @@ public partial class SettingsView : UserControl
             (CleanLaunchCheck.IsChecked == true).ToString(),
             (HudCheck.IsChecked == true).ToString(),
             (HotkeyCheck.IsChecked == true).ToString(),
+            (FriendMonitorCheck.IsChecked == true).ToString(),
+            FriendCookieBox.Password.Trim(),
             ProxyBox.Text.Trim(),
             string.IsNullOrWhiteSpace(RobloxLocaleBox.Text) ? "en_us" : RobloxLocaleBox.Text.Trim(),
             string.IsNullOrWhiteSpace(GameLocaleBox.Text) ? "en_us" : GameLocaleBox.Text.Trim(),
@@ -154,6 +160,7 @@ public partial class SettingsView : UserControl
         settings.AutoUpdate = AutoUpdateCheck.IsChecked == true;
         settings.MinimizeOnLaunch = MinimizeCheck.IsChecked == true;
         settings.AutoCheckAppUpdate = AppUpdateCheck.IsChecked == true;
+        settings.EnableFriendMonitor = FriendMonitorCheck.IsChecked == true;
 
         settings.UseLegacyArgs = LegacyArgsCheck.IsChecked == true;
         settings.CleanLaunch = CleanLaunchCheck.IsChecked == true;
@@ -173,12 +180,53 @@ public partial class SettingsView : UserControl
 
         Accounts.RobloxAuth.ResetClient();
         MainWindow.Instance?.ApplyHudSetting();
+        FriendMonitor.SaveCookie(FriendCookieBox.Password);
+        MainWindow.Instance?.RefreshFriendMonitorSetting();
 
         _savedSnapshot = CaptureSnapshot();
         SetDirtyState(false);
         SaveStateText.Text = $"已保存 {DateTime.Now:HH:mm:ss}";
 
         Runtime.Status("设置已保存");
+    }
+
+    private async void CheckFriendMonitor_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsDirty)
+        {
+            FriendMonitorStatus.Text = "请先点击底部「保存设置」，保存 Cookie 和开关后再检查";
+            return;
+        }
+
+        FriendMonitorButton.IsEnabled = false;
+        FriendMonitorStatus.Text = "正在检查好友列表…";
+
+        try
+        {
+            FriendMonitorStatus.Text = MainWindow.Instance is null
+                ? "启动器窗口尚未就绪"
+                : await MainWindow.Instance.CheckFriendMonitorAsync(true);
+        }
+        finally
+        {
+            FriendMonitorButton.IsEnabled = true;
+        }
+    }
+
+    private void OpenRobloxLogin_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://www.roblox.com/login",
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("打开 Roblox 登录页失败", ex);
+        }
     }
 
     /// <summary>离开设置页/关闭窗口前调用：有未保存修改就询问保存、不保存或取消。</summary>

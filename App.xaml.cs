@@ -233,6 +233,31 @@ public partial class App : Application
             return true;
         }
 
+        if (args.Any(a => a.Equals("--friendcheck", StringComparison.OrdinalIgnoreCase)))
+        {
+            Accounts.AccountVault.Load();
+            var primary = Accounts.AccountVault.Primary;
+
+            if (primary is null)
+            {
+                Console.WriteLine("no primary account");
+                return true;
+            }
+
+            var result = System.Threading.Tasks.Task
+                .Run(() => FriendMonitor.CheckAsync(primary))
+                .GetAwaiter().GetResult();
+
+            Console.WriteLine(result.StatusText);
+
+            if (result.Error is not null)
+                Console.WriteLine("error=" + result.Error);
+            else
+                Console.WriteLine($"friends={result.Friends.Count} removed={result.Removed.Count} added={result.Added.Count} first={result.FirstRun}");
+
+            return true;
+        }
+
         var checkIndex = Array.FindIndex(args, a => a.Equals("--checkuser", StringComparison.OrdinalIgnoreCase));
 
         if (checkIndex >= 0 && checkIndex + 1 < args.Length)

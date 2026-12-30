@@ -117,13 +117,13 @@
                 </Grid>
             </Border>
 
-            <!-- 右下角更新提醒（Windows 通知风格） -->
-            <Border x:Name="UpdateToast" Grid.RowSpan="4" Width="380"
-                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                    Margin="0,0,24,46" Padding="16,14" CornerRadius="14"
+            <!-- 右下角通知（Windows 通知风格） -->
+            <StackPanel Grid.RowSpan="4" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,24,46" Panel.ZIndex="20">
+            <Border x:Name="UpdateToast" Width="380" Padding="16,14" CornerRadius="14"
                     Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                    Visibility="Collapsed" Panel.ZIndex="20" RenderTransformOrigin="1,1">
+                    Visibility="Collapsed" RenderTransformOrigin="1,1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270"
                                       Opacity="0.32" Color="#000000" />
@@ -176,6 +176,58 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <Border x:Name="FriendToast" Width="380" Margin="0,10,0,0" Padding="16,14" CornerRadius="14"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    Visibility="Collapsed" RenderTransformOrigin="1,1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270"
+                                      Opacity="0.32" Color="#000000" />
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="34" Height="34" CornerRadius="10"
+                                Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Top">
+                            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="Rx | NeL" FontSize="10.5"
+                                       Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock x:Name="FriendToastTitle" Text="好友变动提醒"
+                                       FontSize="14.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <Button x:Name="FriendToastCloseButton" Grid.Column="2" Content="✕"
+                                Style="{StaticResource WindowButton}" Width="26" Height="26"
+                                FontSize="10" VerticalAlignment="Top" Click="FriendToastClose_Click" />
+                    </Grid>
+
+                    <TextBlock x:Name="FriendToastMessage" Grid.Row="1" Margin="0,10,0,0"
+                               FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                               TextWrapping="Wrap" />
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal"
+                                HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button Content="知道了" Style="{StaticResource GhostButton}" Height="30"
+                                FontSize="11.5" Padding="14,4" Click="FriendToastClose_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            </StackPanel>
 
             <!-- 启动遮罩：和主窗口同一个窗口，省掉第二个窗口 1 秒的初始化 -->
             <Border x:Name="LoadingOverlay" Grid.RowSpan="4"

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -40,6 +41,9 @@ public partial class MainWindow : Window
     private bool _autoUpdatePrompted;
     private UpdateInfo? _pendingUpdate;
     private DateTime _lastAutoUpdateCheckUtc = DateTime.MinValue;
+    private DispatcherTimer? _friendTimer;
+    private bool _friendCheckRunning;
+    private DateTime _friendRetryAfterUtc = DateTime.MinValue;
     private const string UpdateTargetExe = @"D:\DSH\RxNeL\bin\Release\net8.0-windows\RxNeL.exe";
     private const int HotkeyShowMain = 0x9001;
     private const int HotkeyToggleHud = 0x9002;
@@ -408,7 +412,10 @@ public partial class MainWindow : Window
         if (!Array.Exists(Environment.GetCommandLineArgs(),
                 a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||
                      a.Equals("--perftest", StringComparison.OrdinalIgnoreCase)))
+        {
             _ = CheckForUpdatesAfterStartupAsync();
+            RefreshFriendMonitorSetting();
+        }
 
 
         if (!string.IsNullOrWhiteSpace(_initialUri))
@@ -566,6 +573,180 @@ public partial class MainWindow : Window
             Runtime.Status($"更新失败：{ex.Message}");
         }
     }
+
+    public void RefreshFriendMonitorSetting()
+    {
+        if (!AppSettings.Current.EnableFriendMonitor || IsAutomationRun)
+        {
+            _friendTimer?.Stop();
+            return;
+        }
+
+        if (_friendTimer is null)
+        {
+            _friendTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
+            _friendTimer.Tick += FriendTimer_Tick;
+        }
+
+        if (!_friendTimer.IsEnabled)
+        {
+            _friendTimer.Start();
+            _ = DelayedFriendCheckAsync();
+        }
+    }
+
+    private async Task DelayedFriendCheckAsync()
+    {
+        await Task.Delay(8000);
+
+        if (AppSettings.Current.EnableFriendMonitor)
+            await CheckFriendMonitorAsync(manual: false);
+    }
+
+    private async void FriendTimer_Tick(object? sender, EventArgs e) =>
+        await CheckFriendMonitorAsync(manual: false);
+
+    public async Task<string> CheckFriendMonitorAsync(bool manual)
+    {
+        if (_friendCheckRunning) return "正在检查好友列表…";
+        if (!manual && !AppSettings.Current.EnableFriendMonitor) return "好友提醒已关闭";
+        if (!manual && DateTime.UtcNow < _friendRetryAfterUtc) return "稍后自动重试";
+
+        Accounts.AccountVault.Load();
+        var primary = Accounts.AccountVault.Primary;
+
+        if (primary is null)
+        {
+            const string message = "还没有主账号，先到「账号」页添加";
+            if (manual) AppDialog.Info(this, "好友提醒", message);
+            return message;
+        }
+
+        _friendCheckRunning = true;
+
+        try
+        {
+            Runtime.Status("正在检查好友列表…");
+            var result = await FriendMonitor.CheckAsync(primary);
+
+            if (result.Error is not null)
+            {
+                _friendRetryAfterUtc = DateTime.UtcNow.AddMinutes(15);
+                Logger.Warn($"好友检查失败：{result.Error}");
+                Runtime.Status(result.StatusText);
+                if (manual) AppDialog.Info(this, "好友提醒", result.StatusText);
+                return result.StatusText;
+            }
+
+            _friendRetryAfterUtc = DateTime.MinValue;
+            Runtime.Status(result.StatusText);
+
+            if (result.Removed.Count > 0)
+                ShowFriendToast(result.Removed);
+
+            return result.StatusText;
+        }
+        catch (Exception ex)
+        {
+            _friendRetryAfterUtc = DateTime.UtcNow.AddMinutes(15);
+            Logger.Warn($"好友检查异常：{ex.Message}");
+            const string message = "好友检查出现异常，稍后会自动重试";
+            Runtime.Status(message);
+            if (manual) AppDialog.Error(this, "好友提醒", ex.Message);
+            return message;
+        }
+        finally
+        {
+            _friendCheckRunning = false;
+        }
+    }
+
+    public void ShowFriendToast(List<FriendEntry> removed)
+    {
+        var names = removed
+            .Select(f => f.Display)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .ToList();
+
+        if (names.Count == 0) return;
+
+        var text = names.Count == 1
+            ? $"{names[0]} 已不在你的好友列表中，可能把你删除了。"
+            : names.Count <= 3
+                ? $"{string.Join("、", names)} 已不在你的好友列表中。"
+                : $"{string.Join("、", names.Take(3))} 等 {names.Count} 位好友已不在你的好友列表中。";
+
+        FriendToastTitle.Text = "好友变动提醒";
+        FriendToastMessage.Text = text;
+        FriendToast.Visibility = Visibility.Visible;
+
+        if (IsAutomationRun)
+        {
+            FriendToast.Opacity = 1;
+            FriendToast.RenderTransform = Transform.Identity;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(260);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var scale = new ScaleTransform(0.96, 0.96);
+        var translate = new TranslateTransform(36, 18);
+        var group = new TransformGroup();
+        group.Children.Add(scale);
+        group.Children.Add(translate);
+
+        FriendToast.BeginAnimation(OpacityProperty, null);
+        FriendToast.Opacity = 0;
+        FriendToast.RenderTransformOrigin = new Point(1, 1);
+        FriendToast.RenderTransform = group;
+
+        FriendToast.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(36, 0, duration) { EasingFunction = ease });
+        translate.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(18, 0, duration) { EasingFunction = ease });
+    }
+
+    public void ShowFriendToastForTest()
+    {
+        FriendToastTitle.Text = "好友变动提醒";
+        FriendToastMessage.Text = "小明 已不在你的好友列表中，可能把你删除了。";
+        FriendToast.Visibility = Visibility.Visible;
+        FriendToast.Opacity = 1;
+        FriendToast.RenderTransform = Transform.Identity;
+    }
+
+    public void HideFriendToastForTest() => FriendToast.Visibility = Visibility.Collapsed;
+
+    private void HideFriendToast(bool animate = true)
+    {
+        if (FriendToast.Visibility != Visibility.Visible) return;
+
+        if (!animate || IsAutomationRun)
+        {
+            FriendToast.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation(FriendToast.Opacity, 0, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        fade.Completed += (_, _) =>
+        {
+            FriendToast.BeginAnimation(OpacityProperty, null);
+            FriendToast.Visibility = Visibility.Collapsed;
+        };
+
+        FriendToast.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void FriendToastClose_Click(object sender, RoutedEventArgs e) => HideFriendToast();
 
     private void OnIpcMessage(string message)
     {
