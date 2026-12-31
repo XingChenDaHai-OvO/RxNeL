@@ -9,6 +9,7 @@ public partial class SettingsView : UserControl
     private bool _loading;
     private bool _dirty;
     private string _savedSnapshot = string.Empty;
+    private string _savedCookie = string.Empty;
 
     public bool IsDirty => _dirty;
 
@@ -48,6 +49,7 @@ public partial class SettingsView : UserControl
         AppUpdateCheck.IsChecked = settings.AutoCheckAppUpdate;
         FriendMonitorCheck.IsChecked = settings.EnableFriendMonitor;
         FriendCookieBox.Password = FriendMonitor.LoadCookie() ?? string.Empty;
+        _savedCookie = FriendCookieBox.Password.Trim();
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
@@ -180,7 +182,12 @@ public partial class SettingsView : UserControl
 
         Accounts.RobloxAuth.ResetClient();
         MainWindow.Instance?.ApplyHudSetting();
-        FriendMonitor.SaveCookie(FriendCookieBox.Password);
+        var cookie = FriendCookieBox.Password.Trim();
+
+        if (!string.Equals(cookie, _savedCookie, StringComparison.Ordinal))
+            FriendMonitor.SaveCookie(cookie);
+
+        _savedCookie = cookie;
         MainWindow.Instance?.RefreshFriendMonitorSetting();
 
         _savedSnapshot = CaptureSnapshot();

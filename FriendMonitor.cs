@@ -220,6 +220,35 @@ public static class FriendMonitor
         string? cursor = null;
         var cookie = LoadCookie() ?? string.Empty;
 
+        // 登录态接口通常也是 Roblox 下发 Cookie 轮换的位置；先验证一次并把新 Cookie 接住。
+        using (var authRequest = new HttpRequestMessage(HttpMethod.Get,
+                   "https://users.roblox.com/v1/users/authenticated"))
+        {
+            var auth = await SendWithCookieAsync(client, authRequest, cookie, ct).ConfigureAwait(false);
+            cookie = auth.Cookie;
+
+            using var authResponse = auth.Response;
+            var authBody = await authResponse.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+
+            if (!authResponse.IsSuccessStatusCode)
+            {
+                if (authResponse.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    if (string.IsNullOrEmpty(cookie))
+                    {
+                        throw new InvalidOperationException(
+                            "Roblox 好友接口需要登录 Cookie，请在 设置 → 好友提醒 中填入 .ROBLOSECURITY Cookie");
+                    }
+
+                    throw new InvalidOperationException(
+                        "Roblox 登录 Cookie 已失效（HTTP 401）。Roblox 会定期轮换 Cookie，请重新从浏览器复制当前 .ROBLOSECURITY，保存后再点「立即检查」");
+                }
+
+                throw new InvalidOperationException(
+                    $"Roblox 登录态检查失败：HTTP {(int)authResponse.StatusCode}{ExtractError(authBody)}");
+            }
+        }
+
         for (var page = 0; page < 100; page++)
         {
             var url = $"https://friends.roblox.com/v1/users/{userId}/friends?limit=100";
@@ -228,13 +257,10 @@ public static class FriendMonitor
                 url += $"&cursor={Uri.EscapeDataString(cursor)}";
 
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            var sent = await SendWithCookieAsync(client, request, cookie, ct).ConfigureAwait(false);
+            cookie = sent.Cookie;
+            using var response = sent.Response;
 
-            if (!string.IsNullOrEmpty(cookie))
-                request.Headers.TryAddWithoutValidation("Cookie", $".ROBLOSECURITY={cookie}");
-
-            using var response = await client
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
-                .ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
@@ -246,6 +272,12 @@ public static class FriendMonitor
                 {
                     throw new InvalidOperationException(
                         "Roblox 好友接口需要登录 Cookie，请在 设置 → 好友提醒 中填入 .ROBLOSECURITY Cookie" + detail);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    throw new InvalidOperationException(
+                        "Roblox 登录 Cookie 已失效（HTTP 401）。Roblox 会定期轮换 Cookie，请重新从浏览器复制当前 .ROBLOSECURITY，保存后再点「立即检查」");
                 }
 
                 throw new InvalidOperationException($"Roblox 好友接口 HTTP {(int)response.StatusCode}{detail}");
@@ -281,6 +313,28 @@ public static class FriendMonitor
             .ToList();
     }
 
+    private static async Task<(HttpResponseMessage Response, string Cookie)> SendWithCookieAsync(
+        HttpClient client, HttpRequestMessage request, string cookie, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(cookie))
+            request.Headers.TryAddWithoutValidation("Cookie", $".ROBLOSECURITY={cookie}");
+
+        var response = await client
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
+            .ConfigureAwait(false);
+
+        var rotated = ReadRotatedCookie(response);
+
+        if (!string.IsNullOrEmpty(rotated))
+        {
+            SaveCookie(rotated);
+            cookie = rotated;
+            Logger.Info("Roblox 返回了新的 .ROBLOSECURITY，已保存到本机");
+        }
+
+        return (response, cookie);
+    }
+
     private static string ExtractError(string body)
     {
         if (string.IsNullOrWhiteSpace(body)) return string.Empty;
@@ -311,6 +365,57 @@ public static class FriendMonitor
         }
 
         return string.Empty;
+    }
+
+    /// <summary>
+    /// Roblox 会在 Set-Cookie 里轮换 .ROBLOSECURITY；把新值保存下来，
+    /// 否则旧 Cookie 过一段时间就会被判定为未登录。
+    /// </summary>
+    private static string? ReadRotatedCookie(HttpResponseMessage response)
+    {
+        foreach (var header in response.Headers)
+        {
+            foreach (var raw in header.Value)
+            {
+                var value = raw;
+
+                if (header.Key.Contains("ROBLOSECURITY", StringComparison.OrdinalIgnoreCase))
+                {
+                    var marker = value.IndexOf(".ROBLOSECURITY=", StringComparison.OrdinalIgnoreCase);
+
+                    if (marker >= 0)
+                    {
+                        value = value[(marker + ".ROBLOSECURITY=".Length)..];
+
+                        var end = value.IndexOf(';');
+                        if (end >= 0) value = value[..end];
+                    }
+
+                    var normalized = NormalizeCookie(value);
+
+                    if (normalized.Length > 50)
+                        return normalized;
+                }
+                else if (header.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase))
+                {
+                    var marker = value.IndexOf(".ROBLOSECURITY=", StringComparison.OrdinalIgnoreCase);
+
+                    if (marker < 0) continue;
+
+                    value = value[(marker + ".ROBLOSECURITY=".Length)..];
+
+                    var end = value.IndexOf(';');
+                    if (end >= 0) value = value[..end];
+
+                    var normalized = NormalizeCookie(value);
+
+                    if (normalized.Length > 50)
+                        return normalized;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static long TryGetLong(JsonElement element, string name)
