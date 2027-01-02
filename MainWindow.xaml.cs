@@ -89,6 +89,7 @@ public partial class MainWindow : Window
         SourceInitialized += OnSourceInitialized;
         SizeChanged += (_, _) => ApplyWindowCorners();
         StateChanged += (_, _) => ApplyWindowCorners();
+        NavHost.SizeChanged += (_, _) => PositionNavIndicator(animate: false);
 
         // 最近玩过：启动后自动周期刷新；窗口被唤起时也顺带刷一次（有节流）
         RecentGames.StartAutoRefresh();
@@ -358,8 +359,44 @@ public partial class MainWindow : Window
             _navButtons[index].IsChecked = true;
 
         _activePage = index;
+        UpdateNavIndicator();
 
         Logger.Info($"[切页] {NavItems[index].Title}: {watch.ElapsedMilliseconds} ms");
+    }
+
+    private void UpdateNavIndicator(bool animate = true) => PositionNavIndicator(animate);
+
+    private void PositionNavIndicator(bool animate)
+    {
+        if (_activePage < 0 || _activePage >= _navButtons.Count) return;
+
+        var target = _navButtons[_activePage];
+
+        if (target.ActualWidth <= 0 || NavHost.ActualWidth <= 0) return;
+
+        var point = target.TranslatePoint(new Point(0, 0), NavHost);
+
+        if (double.IsNaN(point.X)) return;
+
+        NavIndicator.Visibility = Visibility.Visible;
+        NavIndicator.Height = target.ActualHeight;
+
+        if (IsAutomationRun || !animate || NavIndicator.ActualWidth <= 0)
+        {
+            NavIndicator.BeginAnimation(FrameworkElement.WidthProperty, null);
+            NavIndicatorTransform.BeginAnimation(TranslateTransform.XProperty, null);
+            NavIndicator.Width = target.ActualWidth;
+            NavIndicatorTransform.X = point.X;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(240);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        NavIndicator.BeginAnimation(FrameworkElement.WidthProperty,
+            new DoubleAnimation(target.ActualWidth, duration) { EasingFunction = ease });
+        NavIndicatorTransform.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(point.X, duration) { EasingFunction = ease });
     }
 
     private static bool IsAutomationRun => Array.Exists(Environment.GetCommandLineArgs(),
@@ -408,6 +445,7 @@ public partial class MainWindow : Window
         ApplyHudSetting();
         ApplyBackdrop();
         ApplyWindowCorners();
+        PositionNavIndicator(animate: false);
 
         if (!Array.Exists(Environment.GetCommandLineArgs(),
                 a => a.Equals("--uitest", StringComparison.OrdinalIgnoreCase) ||

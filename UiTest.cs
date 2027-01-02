@@ -43,6 +43,18 @@ public static class UiTest
             }
         }
 
+        foreach (var theme in ThemeManager.ThemeList)
+        {
+            if (theme.Mode is ThemeMode.System or ThemeMode.Light or ThemeMode.Dark) continue;
+
+            ThemeManager.SetMode(theme.Mode);
+            window.SelectPage(0);
+            window.UpdateLayout();
+            Pump();
+
+            Capture(window, Path.Combine(outputDir, $"theme-{theme.Setting}.png"));
+        }
+
         // 设置页的各个分区
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {

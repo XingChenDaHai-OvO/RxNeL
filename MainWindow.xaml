@@ -57,8 +57,17 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel x:Name="NavPanel" Grid.Column="1" Orientation="Horizontal"
-                                VerticalAlignment="Center" Margin="26,0,0,0" />
+                    <Grid x:Name="NavHost" Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
+                        <Border x:Name="NavIndicator" Height="38" CornerRadius="10"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Visibility="Collapsed" IsHitTestVisible="False">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="NavIndicatorTransform" />
+                            </Border.RenderTransform>
+                        </Border>
+                        <StackPanel x:Name="NavPanel" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </Grid>
 
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8,0,0">
                         <Button x:Name="MinButton" Content="—" Style="{StaticResource WindowButton}" Click="MinButton_Click" />

@@ -17,9 +17,8 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
 
-        ThemeBox.Items.Add("跟随系统");
-        ThemeBox.Items.Add("浅色");
-        ThemeBox.Items.Add("深色");
+        foreach (var theme in ThemeManager.ThemeList)
+            ThemeBox.Items.Add(theme.DisplayName);
 
         LoadFromSettings();
         AttachDirtyHandlers();
@@ -34,12 +33,7 @@ public partial class SettingsView : UserControl
 
         _loading = true;
 
-        ThemeBox.SelectedIndex = ThemeManager.Mode switch
-        {
-            ThemeMode.Light => 1,
-            ThemeMode.Dark => 2,
-            _ => 0
-        };
+        ThemeBox.SelectedIndex = ThemeManager.IndexOf(ThemeManager.Mode);
 
         FastFlagCheck.IsChecked = settings.EnableFastFlags;
         RpcCheck.IsChecked = settings.EnableDiscordRpc;
@@ -50,6 +44,9 @@ public partial class SettingsView : UserControl
         FriendMonitorCheck.IsChecked = settings.EnableFriendMonitor;
         FriendCookieBox.Password = FriendMonitor.LoadCookie() ?? string.Empty;
         _savedCookie = FriendCookieBox.Password.Trim();
+        StartWithWindowsCheck.IsChecked = ShellIntegration.IsStartupEnabled();
+        DesktopShortcutCheck.IsChecked = ShellIntegration.HasDesktopShortcut();
+        UpdateShellIntegrationStatus();
 
         LegacyArgsCheck.IsChecked = settings.UseLegacyArgs;
         CleanLaunchCheck.IsChecked = settings.CleanLaunch;
@@ -220,6 +217,32 @@ public partial class SettingsView : UserControl
         }
     }
 
+    private void ShellOption_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+
+        var startupOk = ShellIntegration.SetStartup(StartWithWindowsCheck.IsChecked == true);
+        var shortcutOk = ShellIntegration.SetDesktopShortcut(DesktopShortcutCheck.IsChecked == true);
+
+        if (!startupOk || !shortcutOk)
+        {
+            _loading = true;
+            StartWithWindowsCheck.IsChecked = ShellIntegration.IsStartupEnabled();
+            DesktopShortcutCheck.IsChecked = ShellIntegration.HasDesktopShortcut();
+            _loading = false;
+        }
+
+        UpdateShellIntegrationStatus();
+        Runtime.Status(startupOk && shortcutOk ? "系统集成设置已更新" : "系统集成设置失败，请查看日志");
+    }
+
+    private void UpdateShellIntegrationStatus()
+    {
+        ShellIntegrationStatus.Text =
+            $"开机自启：{(ShellIntegration.IsStartupEnabled() ? "已开启" : "未开启")} · " +
+            $"桌面快捷方式：{(ShellIntegration.HasDesktopShortcut() ? "已创建" : "未创建")}";
+    }
+
     private void OpenRobloxLogin_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -269,12 +292,7 @@ public partial class SettingsView : UserControl
 
         _loading = true;
 
-        ThemeBox.SelectedIndex = ThemeManager.Mode switch
-        {
-            ThemeMode.Light => 1,
-            ThemeMode.Dark => 2,
-            _ => 0
-        };
+        ThemeBox.SelectedIndex = ThemeManager.IndexOf(ThemeManager.Mode);
 
         _loading = false;
     }
@@ -283,12 +301,9 @@ public partial class SettingsView : UserControl
     {
         if (_loading) return;
 
-        var mode = ThemeBox.SelectedIndex switch
-        {
-            1 => ThemeMode.Light,
-            2 => ThemeMode.Dark,
-            _ => ThemeMode.System
-        };
+        var mode = ThemeBox.SelectedIndex >= 0 && ThemeBox.SelectedIndex < ThemeManager.ThemeList.Count
+            ? ThemeManager.ThemeList[ThemeBox.SelectedIndex].Mode
+            : ThemeMode.System;
 
         ThemeManager.SetMode(mode);
 

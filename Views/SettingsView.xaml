@@ -69,6 +69,22 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
+                        <TextBlock Text="系统集成" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="开机自启和桌面快捷方式会立即生效，只写入当前 Windows 用户" />
+                        <CheckBox x:Name="StartWithWindowsCheck" Style="{StaticResource InputCheck}"
+                                  Content="开机自启动（最小化到任务栏）"
+                                  Checked="ShellOption_Changed" Unchecked="ShellOption_Changed" />
+                        <CheckBox x:Name="DesktopShortcutCheck" Style="{StaticResource InputCheck}"
+                                  Content="创建桌面快捷方式"
+                                  Checked="ShellOption_Changed" Unchecked="ShellOption_Changed" />
+                        <TextBlock x:Name="ShellIntegrationStatus" Style="{StaticResource Muted}"
+                                   FontSize="11" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
                         <TextBlock Text="排查" Style="{StaticResource Section}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
                                    Text="遇到启动异常、黑屏或网络问题时先在这里诊断" />

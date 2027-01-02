@@ -56,6 +56,10 @@ public partial class App : Application
         Logger.Info($"[时序] 主窗口构建: {Program_ElapsedMs()} ms");
 
         window.Show();
+
+        if (args.Any(a => a.Equals("--startup", StringComparison.OrdinalIgnoreCase)))
+            window.WindowState = WindowState.Minimized;
+
         Logger.Info($"[时序] 主窗口显示: {Program_ElapsedMs()} ms");
 
         window.SelectPage(0);
