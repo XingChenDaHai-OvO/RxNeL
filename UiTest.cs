@@ -130,6 +130,21 @@ public static class UiTest
             window.HideFriendToastForTest();
         }
 
+        // 启动器账号登录 / 注册遮罩
+        foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
+        {
+            ThemeManager.SetMode(mode);
+            window.SelectPage(0);
+            window.ShowAuthGateForTest();
+            window.UpdateLayout();
+            Pump();
+
+            Capture(window, Path.Combine(outputDir,
+                $"auth-{(mode == ThemeMode.Dark ? "dark" : "light")}.png"));
+
+            window.HideAuthGateForTest();
+        }
+
         // 主题化对话框
         foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
         {

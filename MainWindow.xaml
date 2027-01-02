@@ -271,6 +271,98 @@
                     </Border>
                 </StackPanel>
             </Border>
+
+            <!-- 启动器账号登录 / 注册遮罩 -->
+            <Border x:Name="AuthOverlay" Grid.RowSpan="4" Background="#E6070C10"
+                    Visibility="Collapsed" Panel.ZIndex="200">
+                <Grid>
+                    <Border x:Name="AuthCard" Width="430" Style="{StaticResource Card}"
+                            Padding="28,24" CornerRadius="22"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            RenderTransformOrigin="0.5,0.5">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="44" Height="44" CornerRadius="14"
+                                        Background="{DynamicResource AccentGradientBrush}">
+                                    <TextBlock Text="Rx" FontSize="15" FontWeight="Bold"
+                                               Foreground="{DynamicResource AccentTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="启动器账号" FontSize="20" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="登录或注册后继续，也可以暂不注册直接使用"
+                                               FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="用户名（2-24 位）" FontSize="12"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,20,0,0" />
+                            <TextBox x:Name="AuthUsernameBox" Style="{StaticResource InputBox}"
+                                     Height="36" Margin="0,6,0,0" MaxLength="24"
+                                     ToolTip="文字、字母、数字、下划线、横线或点" />
+
+                            <TextBlock Text="密码（至少 6 位）" FontSize="12"
+                                       Foreground="{DynamicResource TextBrush}" Margin="0,12,0,0" />
+                            <PasswordBox x:Name="AuthPasswordBox" Style="{StaticResource InputPassword}"
+                                         Height="36" Margin="0,6,0,0" />
+
+                            <Border Height="1" Background="{DynamicResource BorderBrush}"
+                                    Opacity="0.45" Margin="0,16,0,14" />
+
+                            <TextBlock Text="选填：Roblox 账号（只保存在本机）" FontSize="12"
+                                       Foreground="{DynamicResource TextBrush}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Roblox 用户名" FontSize="10.5"
+                                               Foreground="{DynamicResource MutedBrush}" />
+                                    <TextBox x:Name="AuthRobloxUserBox" Style="{StaticResource InputBox}"
+                                             Height="34" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Roblox 密码" FontSize="10.5"
+                                               Foreground="{DynamicResource MutedBrush}" />
+                                    <PasswordBox x:Name="AuthRobloxPasswordBox" Style="{StaticResource InputPassword}"
+                                                 Height="34" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="AuthStatusText" Style="{StaticResource Muted}"
+                                       FontSize="11.5" Margin="0,12,0,0"
+                                       Text="注册时用户名和密码必填；Roblox 账号和密码可选。" />
+
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="AuthSkipButton" Content="暂不注册"
+                                        Style="{StaticResource GhostButton}" Height="32"
+                                        FontSize="11.5" Padding="14,4" Click="AuthSkip_Click" />
+                                <Button x:Name="AuthLoginButton" Grid.Column="2" Content="登录"
+                                        Style="{StaticResource GhostButton}" Height="32"
+                                        FontSize="11.5" Padding="18,4" Margin="0,0,8,0"
+                                        Click="AuthLogin_Click" />
+                                <Button x:Name="AuthRegisterButton" Grid.Column="3" Content="注册"
+                                        Style="{StaticResource PrimaryButton}" Height="32"
+                                        FontSize="11.5" Padding="20,4" Click="AuthRegister_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

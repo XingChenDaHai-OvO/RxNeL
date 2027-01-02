@@ -3,7 +3,7 @@
 
 #define AppName "RxNeL"
 #define AppTitle "Rx | NeL"
-#define AppVersion "5.16.0"
+#define AppVersion "5.17.0"
 #define AppPublisher "XingChenDaHai-OvO"
 #define AppExe "RxNeL.exe"
 

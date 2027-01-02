@@ -453,11 +453,223 @@ public partial class MainWindow : Window
         {
             _ = CheckForUpdatesAfterStartupAsync();
             RefreshFriendMonitorSetting();
+            _ = InitializeAuthGateAsync();
         }
 
 
         if (!string.IsNullOrWhiteSpace(_initialUri))
             await LaunchUriAsync(_initialUri!);
+    }
+
+    private async Task InitializeAuthGateAsync()
+    {
+        await Task.Delay(350);
+
+        if (IsAutomationRun) return;
+
+        if (await LauncherAuthService.TryRestoreAsync()) return;
+
+        ShowAuthGate();
+    }
+
+    public void ShowAuthGate()
+    {
+        AuthOverlay.Visibility = Visibility.Visible;
+        AuthStatusText.Text = "登录或注册后继续；也可以暂不注册直接使用。";
+        AuthStatusText.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        AuthPasswordBox.Clear();
+        AuthRobloxPasswordBox.Clear();
+
+        Accounts.AccountVault.Load();
+
+        if (Accounts.AccountVault.Primary is { } primary)
+        {
+            if (string.IsNullOrWhiteSpace(AuthUsernameBox.Text))
+                AuthUsernameBox.Text = primary.Username;
+
+            if (string.IsNullOrWhiteSpace(AuthRobloxUserBox.Text))
+                AuthRobloxUserBox.Text = primary.Username;
+        }
+
+        if (!IsAutomationRun)
+        {
+            var duration = TimeSpan.FromMilliseconds(220);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var scale = new ScaleTransform(0.96, 0.96);
+
+            AuthOverlay.BeginAnimation(OpacityProperty, null);
+            AuthOverlay.Opacity = 0;
+            AuthCard.RenderTransform = scale;
+            AuthOverlay.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                new DoubleAnimation(0.96, 1, duration) { EasingFunction = ease });
+        }
+        else
+        {
+            AuthOverlay.Opacity = 1;
+            AuthCard.RenderTransform = Transform.Identity;
+        }
+
+        Dispatcher.BeginInvoke(new Action(() => AuthUsernameBox.Focus()), DispatcherPriority.Input);
+    }
+
+    private void HideAuthGate(bool animate = true)
+    {
+        if (AuthOverlay.Visibility != Visibility.Visible) return;
+
+        if (!animate || IsAutomationRun)
+        {
+            AuthOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation(AuthOverlay.Opacity, 0, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        fade.Completed += (_, _) =>
+        {
+            AuthOverlay.BeginAnimation(OpacityProperty, null);
+            AuthOverlay.Visibility = Visibility.Collapsed;
+        };
+        AuthOverlay.BeginAnimation(OpacityProperty, fade);
+    }
+
+    public void ShowAuthGateForTest()
+    {
+        AuthOverlay.Visibility = Visibility.Visible;
+        AuthOverlay.Opacity = 1;
+        AuthCard.RenderTransform = Transform.Identity;
+        AuthUsernameBox.Text = "DemoUser";
+        AuthPasswordBox.Password = "DemoPass123";
+        AuthRobloxUserBox.Text = "DemoRoblox";
+        AuthRobloxPasswordBox.Password = "DemoRobloxPass";
+        AuthStatusText.Text = "注册时用户名和密码必填；Roblox 账号和密码可选。";
+    }
+
+    public void HideAuthGateForTest() => AuthOverlay.Visibility = Visibility.Collapsed;
+
+    private void AuthSkip_Click(object sender, RoutedEventArgs e)
+    {
+        HideAuthGate();
+        Runtime.Status("以游客模式继续，可在设置 → 启动器账号中登录或注册");
+    }
+
+    private async void AuthLogin_Click(object sender, RoutedEventArgs e)
+    {
+        var username = AuthUsernameBox.Text.Trim();
+        var password = AuthPasswordBox.Password;
+
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            SetAuthStatus("请填写用户名和密码", true);
+            return;
+        }
+
+        SetAuthBusy(true);
+        SetAuthStatus("正在登录…", false);
+
+        try
+        {
+            var result = await LauncherAuthService.LoginAsync(username, password);
+
+            if (!result.Success)
+            {
+                SetAuthStatus(result.Message, true);
+                return;
+            }
+
+            var robloxSaved = SaveOptionalRobloxAccount();
+            HideAuthGate();
+            Runtime.Status(robloxSaved
+                ? $"已登录 {result.Session?.Username}，Roblox 账号已保存为主账号"
+                : $"已登录 {result.Session?.Username}");
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"启动器登录失败：{ex.Message}");
+            SetAuthStatus("登录失败，请检查网络后重试", true);
+        }
+        finally
+        {
+            SetAuthBusy(false);
+        }
+    }
+
+    private async void AuthRegister_Click(object sender, RoutedEventArgs e)
+    {
+        var username = AuthUsernameBox.Text.Trim();
+        var password = AuthPasswordBox.Password;
+        var robloxUsername = AuthRobloxUserBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            SetAuthStatus("请填写用户名和密码", true);
+            return;
+        }
+
+        SetAuthBusy(true);
+        SetAuthStatus("正在注册…", false);
+
+        try
+        {
+            var result = await LauncherAuthService.RegisterAsync(username, password, robloxUsername);
+
+            if (!result.Success)
+            {
+                SetAuthStatus(result.Message, true);
+                return;
+            }
+
+            var robloxSaved = SaveOptionalRobloxAccount();
+            AuthPasswordBox.Clear();
+            HideAuthGate();
+            Runtime.Status(robloxSaved
+                ? $"注册成功，{result.Session?.Username} 已登录，Roblox 账号已保存为主账号"
+                : $"注册成功，{result.Session?.Username} 已登录");
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"启动器注册失败：{ex.Message}");
+            SetAuthStatus("注册失败，请检查网络后重试", true);
+        }
+        finally
+        {
+            SetAuthBusy(false);
+        }
+    }
+
+    private void SetAuthBusy(bool busy)
+    {
+        AuthLoginButton.IsEnabled = !busy;
+        AuthRegisterButton.IsEnabled = !busy;
+        AuthSkipButton.IsEnabled = !busy;
+    }
+
+    private void SetAuthStatus(string text, bool error)
+    {
+        AuthStatusText.Text = text;
+        AuthStatusText.SetResourceReference(TextBlock.ForegroundProperty, error ? "DangerBrush" : "MutedBrush");
+    }
+
+    private bool SaveOptionalRobloxAccount()
+    {
+        var username = AuthRobloxUserBox.Text.Trim();
+        var password = AuthRobloxPasswordBox.Password;
+
+        if (string.IsNullOrWhiteSpace(username)) return false;
+
+        Accounts.AccountVault.Load();
+        var existing = Accounts.AccountVault.Find(username);
+        var record = Accounts.AccountVault.AddOrUpdate(
+            username, password, existing?.Status ?? "本地添加");
+
+        Accounts.AccountVault.SetPrimary(record);
+        AuthRobloxPasswordBox.Clear();
+        return true;
     }
 
     private async Task CheckForUpdatesAfterStartupAsync()

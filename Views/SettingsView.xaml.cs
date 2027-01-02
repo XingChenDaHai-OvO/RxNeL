@@ -24,7 +24,15 @@ public partial class SettingsView : UserControl
         AttachDirtyHandlers();
 
         ThemeManager.Changed += SyncThemeBox;
-        Loaded += (_, _) => { SyncThemeBox(); UpdateSaveState(); };
+        Loaded += (_, _) =>
+        {
+            SyncThemeBox();
+            UpdateSaveState();
+            LauncherAuthService.Changed -= OnLauncherAuthChanged;
+            LauncherAuthService.Changed += OnLauncherAuthChanged;
+            UpdateLauncherAccountStatus();
+        };
+        Unloaded += (_, _) => LauncherAuthService.Changed -= OnLauncherAuthChanged;
     }
 
     private void LoadFromSettings()
@@ -241,6 +249,40 @@ public partial class SettingsView : UserControl
         ShellIntegrationStatus.Text =
             $"开机自启：{(ShellIntegration.IsStartupEnabled() ? "已开启" : "未开启")} · " +
             $"桌面快捷方式：{(ShellIntegration.HasDesktopShortcut() ? "已创建" : "未创建")}";
+    }
+
+    private void OnLauncherAuthChanged() =>
+        Dispatcher.BeginInvoke(new Action(UpdateLauncherAccountStatus));
+
+    private void UpdateLauncherAccountStatus()
+    {
+        if (LauncherAuthService.IsSignedIn && LauncherAuthService.Current is { } session)
+        {
+            LauncherAccountText.Text = $"当前已登录：{session.Username}";
+            LauncherAuthButton.Content = "退出登录";
+        }
+        else
+        {
+            LauncherAccountText.Text = "当前：游客模式（未登录）";
+            LauncherAuthButton.Content = "登录 / 注册";
+        }
+    }
+
+    private async void LauncherAuth_Click(object sender, RoutedEventArgs e)
+    {
+        if (LauncherAuthService.IsSignedIn)
+        {
+            if (!AppDialog.Confirm(Window.GetWindow(this), "退出登录", "退出当前启动器账号？"))
+                return;
+
+            await LauncherAuthService.LogoutAsync();
+            UpdateLauncherAccountStatus();
+            MainWindow.Instance?.ShowAuthGate();
+            Runtime.Status("已退出启动器账号");
+            return;
+        }
+
+        MainWindow.Instance?.ShowAuthGate();
     }
 
     private void OpenRobloxLogin_Click(object sender, RoutedEventArgs e)

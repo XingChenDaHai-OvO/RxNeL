@@ -51,6 +51,20 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                     <StackPanel>
+                        <TextBlock Text="启动器账号" Style="{StaticResource Section}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
+                                   Text="登录或注册后可继续使用；不注册也能以游客模式使用" />
+                        <TextBlock x:Name="LauncherAccountText" FontSize="12.5"
+                                   Foreground="{DynamicResource TextBrush}" Text="当前：未登录"
+                                   Margin="0,0,0,10" />
+                        <Button x:Name="LauncherAuthButton" Content="登录 / 注册"
+                                Style="{StaticResource GhostButton}" Height="32" FontSize="11.5"
+                                Padding="16,4" HorizontalAlignment="Left" Click="LauncherAuth_Click" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
                         <TextBlock Text="启动" Style="{StaticResource Section}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,0,0,12"
                                    Text="这些选项控制 Roblox 客户端的启动流程" />
