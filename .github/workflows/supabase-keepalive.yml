@@ -1,0 +1,34 @@
+name: supabase-keepalive
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Supabase database
+        env:
+          SUPABASE_URL: https://tytybaqkrtyqionphxob.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_d7Sc4m5xaWiJP8h2QNAx4w_Qr5jSpXZ
+        run: |
+          set -euo pipefail
+
+          curl -fsS -m 30 \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Accept: application/json" \
+            "${SUPABASE_URL}/auth/v1/health"
+
+          response="$(curl -fsS -m 30 \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Accept: application/json" \
+            "${SUPABASE_URL}/rest/v1/keepalive?select=id,checked_at&limit=1")"
+
+          echo "${response}"
+          echo "${response}" | grep -q '"id"'
