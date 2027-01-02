@@ -56,7 +56,22 @@
                                    Text="登录或注册后可继续使用；不注册也能以游客模式使用" />
                         <TextBlock x:Name="LauncherAccountText" FontSize="12.5"
                                    Foreground="{DynamicResource TextBrush}" Text="当前：未登录"
-                                   Margin="0,0,0,10" />
+                                   TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <TextBlock Text="称号（选填，最多 16 个字符）" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" />
+                        <Grid Margin="0,6,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="LauncherTitleBox" Style="{StaticResource InputBox}"
+                                     Height="34" IsEnabled="False"
+                                     ToolTip="设置显示在启动器账号上的称号，最多 16 个字符" />
+                            <Button x:Name="LauncherTitleButton" Grid.Column="1" Content="保存称号"
+                                    Style="{StaticResource GhostButton}" Height="34" FontSize="11.5"
+                                    Padding="14,4" Margin="8,0,0,0" IsEnabled="False"
+                                    Click="SaveLauncherTitle_Click" />
+                        </Grid>
                         <Button x:Name="LauncherAuthButton" Content="登录 / 注册"
                                 Style="{StaticResource GhostButton}" Height="32" FontSize="11.5"
                                 Padding="16,4" HorizontalAlignment="Left" Click="LauncherAuth_Click" />

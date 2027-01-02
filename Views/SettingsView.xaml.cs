@@ -258,13 +258,50 @@ public partial class SettingsView : UserControl
     {
         if (LauncherAuthService.IsSignedIn && LauncherAuthService.Current is { } session)
         {
-            LauncherAccountText.Text = $"当前已登录：{session.Username}";
+            var uid = session.Uid > 0 ? session.Uid.ToString() : "加载中";
+            var title = string.IsNullOrWhiteSpace(session.Title) ? "未设置" : session.Title;
+            LauncherAccountText.Text = $"当前已登录：{session.Username} · UID：{uid}\n称号：{title}";
+            LauncherTitleBox.Text = session.Title;
+            LauncherTitleBox.IsEnabled = true;
+            LauncherTitleButton.IsEnabled = true;
             LauncherAuthButton.Content = "退出登录";
         }
         else
         {
             LauncherAccountText.Text = "当前：游客模式（未登录）";
+            LauncherTitleBox.Text = string.Empty;
+            LauncherTitleBox.IsEnabled = false;
+            LauncherTitleButton.IsEnabled = false;
             LauncherAuthButton.Content = "登录 / 注册";
+        }
+    }
+
+    private async void SaveLauncherTitle_Click(object sender, RoutedEventArgs e)
+    {
+        if (!LauncherAuthService.IsSignedIn)
+        {
+            MainWindow.Instance?.ShowAuthGate();
+            return;
+        }
+
+        LauncherTitleButton.IsEnabled = false;
+
+        try
+        {
+            var result = await LauncherAuthService.UpdateTitleAsync(LauncherTitleBox.Text);
+
+            if (!result.Success)
+            {
+                AppDialog.Info(Window.GetWindow(this), "称号", result.Message);
+                return;
+            }
+
+            Runtime.Status("称号已保存");
+            UpdateLauncherAccountStatus();
+        }
+        finally
+        {
+            LauncherTitleButton.IsEnabled = LauncherAuthService.IsSignedIn;
         }
     }
 

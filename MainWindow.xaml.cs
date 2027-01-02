@@ -475,7 +475,7 @@ public partial class MainWindow : Window
     public void ShowAuthGate()
     {
         AuthOverlay.Visibility = Visibility.Visible;
-        AuthStatusText.Text = "登录或注册后继续；也可以暂不注册直接使用。";
+        AuthStatusText.Text = "用户名只能包含文字和数字，不能带符号；也可以暂不注册直接使用。";
         AuthStatusText.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         AuthPasswordBox.Clear();
         AuthRobloxPasswordBox.Clear();
@@ -547,7 +547,7 @@ public partial class MainWindow : Window
         AuthPasswordBox.Password = "DemoPass123";
         AuthRobloxUserBox.Text = "DemoRoblox";
         AuthRobloxPasswordBox.Password = "DemoRobloxPass";
-        AuthStatusText.Text = "注册时用户名和密码必填；Roblox 账号和密码可选。";
+        AuthStatusText.Text = "用户名只能包含文字和数字，不能带符号；Roblox 账号和密码可选。";
     }
 
     public void HideAuthGateForTest() => AuthOverlay.Visibility = Visibility.Collapsed;

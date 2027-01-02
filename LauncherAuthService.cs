@@ -22,6 +22,8 @@ public sealed class LauncherAuthSession
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string RobloxUsername { get; set; } = string.Empty;
+    public long Uid { get; set; }
+    public string Title { get; set; } = string.Empty;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTimeOffset ExpiresAt => DateTimeOffset.FromUnixTimeSeconds(ExpiresAtUnix);
@@ -85,6 +87,10 @@ public static class LauncherAuthService
         {
             Current = saved;
             Changed?.Invoke();
+
+            if (saved.Uid <= 0 || string.IsNullOrEmpty(saved.Title))
+                _ = EnrichProfileAndSaveAsync(saved);
+
             return true;
         }
 
@@ -92,6 +98,7 @@ public static class LauncherAuthService
 
         if (refreshed is not null)
         {
+            await EnrichProfileAsync(refreshed).ConfigureAwait(false);
             SaveSession(refreshed);
             Current = refreshed;
             Changed?.Invoke();
@@ -105,7 +112,7 @@ public static class LauncherAuthService
     public static async Task<LauncherAuthResult> RegisterAsync(
         string username, string password, string? robloxUsername = null, CancellationToken ct = default)
     {
-        var validation = ValidateCredentials(username, password);
+        var validation = ValidateRegistration(username, password);
         if (validation is not null) return Fail(validation);
 
         var cleanName = username.Trim();
@@ -131,6 +138,7 @@ public static class LauncherAuthService
         if (session is null)
             return Fail("注册已提交，但 Supabase 仍要求邮箱确认；请联系管理员关闭邮箱确认");
 
+        await EnrichProfileAsync(session).ConfigureAwait(false);
         SaveSession(session);
         Current = session;
         Changed?.Invoke();
@@ -140,7 +148,7 @@ public static class LauncherAuthService
     public static async Task<LauncherAuthResult> LoginAsync(
         string username, string password, CancellationToken ct = default)
     {
-        var validation = ValidateCredentials(username, password);
+        var validation = ValidateLogin(username, password);
         if (validation is not null) return Fail(validation);
 
         var cleanName = username.Trim();
@@ -161,6 +169,7 @@ public static class LauncherAuthService
         if (session is null)
             return Fail("登录响应中没有会话，请稍后重试");
 
+        await EnrichProfileAsync(session).ConfigureAwait(false);
         SaveSession(session);
         Current = session;
         Changed?.Invoke();
@@ -184,6 +193,43 @@ public static class LauncherAuthService
         }
 
         ClearSession();
+    }
+
+    public static async Task<LauncherAuthResult> UpdateTitleAsync(string title, CancellationToken ct = default)
+    {
+        if (Current is null)
+            return Fail("请先登录启动器账号");
+
+        var clean = (title ?? string.Empty).Trim();
+
+        if (clean.Length > 16)
+            return Fail("称号最多 16 个字符");
+
+        try
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["title"] = clean,
+                ["updated_at"] = DateTimeOffset.UtcNow.ToString("o")
+            };
+
+            var path = $"/rest/v1/launcher_profiles?auth_user_id=eq.{Current.UserId}";
+            var (status, body) = await SendAsync(HttpMethod.Patch, path, payload, Current.AccessToken, ct)
+                .ConfigureAwait(false);
+
+            if (!IsSuccess(status))
+                return Fail("称号保存失败：" + ErrorText(status, body));
+
+            Current.Title = clean;
+            SaveSession(Current);
+            Changed?.Invoke();
+            return new LauncherAuthResult { Success = true, Message = "称号已保存", Session = Current };
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"保存称号失败：{ex.Message}");
+            return Fail("称号保存失败，请检查网络后重试");
+        }
     }
 
     public static void ClearSession()
@@ -224,6 +270,8 @@ public static class LauncherAuthService
             {
                 if (string.IsNullOrWhiteSpace(session.Username)) session.Username = previous.Username;
                 if (string.IsNullOrWhiteSpace(session.RobloxUsername)) session.RobloxUsername = previous.RobloxUsername;
+                if (session.Uid <= 0) session.Uid = previous.Uid;
+                if (string.IsNullOrEmpty(session.Title)) session.Title = previous.Title;
             }
 
             return session;
@@ -322,7 +370,52 @@ public static class LauncherAuthService
         }
     }
 
-    private static string? ValidateCredentials(string username, string password)
+    private static async Task EnrichProfileAndSaveAsync(LauncherAuthSession session)
+    {
+        await EnrichProfileAsync(session).ConfigureAwait(false);
+        SaveSession(session);
+        Changed?.Invoke();
+    }
+
+    private static async Task EnrichProfileAsync(LauncherAuthSession session)
+    {
+        if (string.IsNullOrEmpty(session.UserId) || string.IsNullOrEmpty(session.AccessToken)) return;
+
+        try
+        {
+            var path = $"/rest/v1/launcher_profiles?auth_user_id=eq.{session.UserId}" +
+                       "&select=uid,username,title&limit=1";
+            var (status, body) = await SendAsync(HttpMethod.Get, path, null, session.AccessToken)
+                .ConfigureAwait(false);
+
+            if (!IsSuccess(status)) return;
+
+            using var doc = JsonDocument.Parse(body);
+
+            if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0)
+                return;
+
+            var row = doc.RootElement[0];
+
+            if (row.TryGetProperty("uid", out var uidNode) && uidNode.TryGetInt64(out var uid))
+                session.Uid = uid;
+
+            if (row.TryGetProperty("title", out var titleNode) && titleNode.ValueKind == JsonValueKind.String)
+                session.Title = titleNode.GetString() ?? string.Empty;
+
+            if (row.TryGetProperty("username", out var nameNode) && nameNode.ValueKind == JsonValueKind.String)
+            {
+                var name = nameNode.GetString();
+                if (!string.IsNullOrWhiteSpace(name)) session.Username = name!;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"读取启动器资料失败：{ex.Message}");
+        }
+    }
+
+    private static string? ValidateRegistration(string username, string password)
     {
         var name = username.Trim();
 
@@ -331,9 +424,23 @@ public static class LauncherAuthService
 
         foreach (var ch in name)
         {
-            if (!(char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' || ch == '.'))
-                return "用户名只能包含文字、字母、数字、下划线、横线或点";
+            if (!char.IsLetterOrDigit(ch))
+                return "用户名只能包含文字和数字，不能带符号";
         }
+
+        if (password.Length < 6)
+            return "密码至少 6 位";
+
+        return null;
+    }
+
+    private static string? ValidateLogin(string username, string password)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            return "请填写用户名";
+
+        if (username.Trim().Length > 64)
+            return "用户名过长";
 
         if (password.Length < 6)
             return "密码至少 6 位";

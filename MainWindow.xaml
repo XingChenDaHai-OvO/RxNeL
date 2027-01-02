@@ -301,11 +301,11 @@
                                 </StackPanel>
                             </Grid>
 
-                            <TextBlock Text="用户名（2-24 位）" FontSize="12"
+                            <TextBlock Text="用户名（2-24 位，仅文字和数字）" FontSize="12"
                                        Foreground="{DynamicResource TextBrush}" Margin="0,20,0,0" />
                             <TextBox x:Name="AuthUsernameBox" Style="{StaticResource InputBox}"
                                      Height="36" Margin="0,6,0,0" MaxLength="24"
-                                     ToolTip="文字、字母、数字、下划线、横线或点" />
+                                     ToolTip="只能包含文字和数字，不能带符号" />
 
                             <TextBlock Text="密码（至少 6 位）" FontSize="12"
                                        Foreground="{DynamicResource TextBrush}" Margin="0,12,0,0" />
@@ -339,7 +339,7 @@
 
                             <TextBlock x:Name="AuthStatusText" Style="{StaticResource Muted}"
                                        FontSize="11.5" Margin="0,12,0,0"
-                                       Text="注册时用户名和密码必填；Roblox 账号和密码可选。" />
+                                       Text="用户名只能包含文字和数字，不能带符号；Roblox 账号和密码可选。" />
 
                             <Grid Margin="0,16,0,0">
                                 <Grid.ColumnDefinitions>
